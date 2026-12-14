@@ -1,0 +1,100 @@
+<app-page-header title="Journal Entries" [breadcrumbs]="[{ label: 'Accounting', link: '/accounting' }, { label: 'Journal Entries' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Create Journal Entry</a>
+</app-page-header>
+
+<div class="row row-cols-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Entries" [value]="stats()?.totalEntries ?? 0" icon="journal-text" color="primary" /></div>
+  <div class="col"><app-stat-card label="Posted" [value]="stats()?.postedEntries ?? 0" icon="check-circle" color="success" /></div>
+  <div class="col"><app-stat-card label="Draft" [value]="stats()?.draftEntries ?? 0" icon="pencil-square" color="warning" /></div>
+  <div class="col"><app-stat-card label="Reversed" [value]="stats()?.reversedEntries ?? 0" icon="arrow-counterclockwise" color="danger" /></div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Journal Entries List</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <input type="search" class="form-control" placeholder="Search number or description" (input)="list.search($any($event.target).value)" aria-label="Search journal entries" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="POSTED">Posted</option>
+          <option value="REVERSED">Reversed</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('referenceType', $any($event.target).value)" aria-label="Filter by reference">
+          <option value="">All references</option>
+          @for (r of referenceTypes; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('from', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('to', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No journal entries found." icon="journal-text">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Create Journal Entry</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('journalNumber')">Entry #</th>
+            <th class="sortable" (click)="list.sort('transactionDate')">Date</th>
+            <th>Reference</th>
+            <th>Description</th>
+            <th class="sortable text-end" (click)="list.sort('totalDebit')">Total Amount</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th>Created By</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of list.items(); track e.id) {
+            <tr>
+              <td class="fw-semibold text-nowrap">{{ e.journalNumber }}</td>
+              <td class="text-nowrap">{{ e.transactionDate | date: 'mediumDate' }}</td>
+              <td>{{ e.referenceType | humanize }}</td>
+              <td>
+                {{ e.description }}
+                @if (e.status === 'REVERSED' && e.reversalReason) {
+                  <div class="small text-body-secondary">Reversed: {{ e.reversalReason }}</div>
+                }
+              </td>
+              <td class="text-end text-nowrap">{{ e.totalDebit | money }}</td>
+              <td><span class="badge" [class]="'text-bg-' + statusColor(e.status)">{{ e.status | humanize }}</span></td>
+              <td>{{ e.createdByName ?? '-' }}</td>
+              <td class="table-actions text-nowrap">
+                @if (e.status === 'DRAFT') {
+                  <button type="button" class="btn btn-sm btn-success" (click)="post(e)" [disabled]="busyId() === e.id" title="Post">
+                    <i class="bi bi-check-lg me-1"></i>Post
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(e)" [disabled]="busyId() === e.id" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                }
+                @if (canReverse(e)) {
+                  <button type="button" class="btn btn-sm btn-outline-warning" (click)="reverse(e)" [disabled]="busyId() === e.id" title="Reverse">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reverse
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" /></div>
+  }
+</div>

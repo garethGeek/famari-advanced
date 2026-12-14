@@ -1,0 +1,87 @@
+<app-page-header title="Job Cards" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Job Cards' }]">
+  <a routerLink="/workshop/job-cards/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Job Card</a>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-12 col-md-4">
+        <input type="search" class="form-control" placeholder="Search number, title or vehicle" (input)="list.search($any($event.target).value)" aria-label="Search job cards" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All Status</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s | humanize }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('priority', $any($event.target).value)" aria-label="Filter by priority">
+          <option value="">All Priorities</option>
+          @for (p of priorities; track p) {
+            <option [value]="p">{{ p | humanize }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-12 col-md-4">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All Vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [value]="v.id">{{ v.name }}@if (v.code) { ({{ v.code }})}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No job cards found" icon="clipboard-check" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('jobCardNumber')">Job Card #</th>
+            <th>Vehicle</th>
+            <th class="sortable" (click)="list.sort('title')">Title</th>
+            <th class="sortable" (click)="list.sort('priority')">Priority</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th>Assigned To</th>
+            <th class="sortable" (click)="list.sort('createdAt')">Created</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (jc of list.items(); track jc.id) {
+            <tr>
+              <td class="fw-semibold"><a [routerLink]="['/workshop/job-cards', jc.id]">{{ jc.jobCardNumber }}</a></td>
+              <td>
+                {{ jc.vehicleName }}
+                @if (jc.vehicleRegistrationNumber) {
+                  <div class="small text-muted">{{ jc.vehicleRegistrationNumber }}</div>
+                }
+              </td>
+              <td>{{ jc.title }}</td>
+              <td><app-status-badge [status]="jc.priority" [color]="priorityColor(jc.priority)" /></td>
+              <td><app-status-badge [status]="jc.status" [color]="statusColor(jc.status)" /></td>
+              <td>{{ jc.assignedToName || 'Unassigned' }}</td>
+              <td class="small text-muted">{{ jc.createdAt | date: 'MMM d, y' }}</td>
+              <td class="table-actions">
+                <a [routerLink]="['/workshop/job-cards', jc.id]" class="btn btn-sm btn-outline-primary me-1" title="View"><i class="bi bi-eye"></i></a>
+                @if (jc.canEdit) {
+                  <a [routerLink]="['/workshop/job-cards', jc.id, 'edit']" class="btn btn-sm btn-outline-warning" title="Edit"><i class="bi bi-pencil"></i></a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

@@ -1,0 +1,158 @@
+@if (loading()) {
+  <app-loading />
+} @else if (requisition(); as req) {
+  <app-page-header [title]="'Requisition: ' + req.requisitionNumber" [breadcrumbs]="[{ label: 'Requisition Lists', link: '/workshop/requisitions' }, { label: req.requisitionNumber }]">
+    @if (req.canEdit) {
+      <a [routerLink]="['/workshop/requisitions', req.id, 'edit']" class="btn btn-warning btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+    }
+    @if (req.canSubmit) {
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="submit(req)"><i class="bi bi-send me-1"></i>Submit</button>
+    }
+    @if (req.canDelete) {
+      <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy()" (click)="remove(req)"><i class="bi bi-trash me-1"></i>Delete</button>
+    }
+    @if (req.canManagerDecide) {
+      <button type="button" class="btn btn-success btn-sm" [disabled]="busy()" (click)="approve('manager', req)"><i class="bi bi-check-lg me-1"></i>Approve</button>
+      <button type="button" class="btn btn-danger btn-sm" [disabled]="busy()" (click)="reject('manager', req)"><i class="bi bi-x-lg me-1"></i>Reject</button>
+    }
+    @if (req.canHeadDecide) {
+      <button type="button" class="btn btn-success btn-sm" [disabled]="busy()" (click)="approve('head', req)"><i class="bi bi-check-lg me-1"></i>Approve</button>
+      <button type="button" class="btn btn-danger btn-sm" [disabled]="busy()" (click)="reject('head', req)"><i class="bi bi-x-lg me-1"></i>Reject</button>
+    }
+    @if (req.canComplete) {
+      <button type="button" class="btn btn-info btn-sm" [disabled]="busy()" (click)="complete(req)"><i class="bi bi-flag me-1"></i>Complete</button>
+    }
+  </app-page-header>
+
+  @if (req.status === 'DRAFT' && !req.canSubmit) {
+    <div class="alert alert-warning small py-2"><i class="bi bi-info-circle me-1"></i>Add at least one item before submitting.</div>
+  }
+
+  <!-- Status and approval progress -->
+  <div class="card mb-3">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between">
+      <span class="fw-semibold">Requisition Status</span>
+      <app-status-badge [status]="req.status" [label]="statusLabel(req.status)" [color]="statusColor(req.status)" />
+    </div>
+    <div class="card-body">
+      <div class="mb-4">
+        <div class="small fw-semibold mb-1">Approval Progress</div>
+        <div class="progress" role="progressbar" [attr.aria-valuenow]="req.approvalProgress.percentage" aria-valuemin="0" aria-valuemax="100" aria-label="Approval progress">
+          <div class="progress-bar progress-bar-striped bg-success" [style.width.%]="req.approvalProgress.percentage"></div>
+        </div>
+        <div class="d-flex flex-wrap gap-3 small text-muted mt-1">
+          <span>{{ req.approvalProgress.approved }} of {{ req.approvalProgress.total }} approvals complete</span>
+          <span><i class="bi" [class]="req.approvalProgress.submitted ? 'bi bi-check-circle-fill text-success' : 'bi bi-circle'"></i> Submitted</span>
+          <span><i class="bi" [class]="req.approvalProgress.managerApproved ? 'bi bi-check-circle-fill text-success' : 'bi bi-circle'"></i> Manager</span>
+          <span><i class="bi" [class]="req.approvalProgress.headApproved ? 'bi bi-check-circle-fill text-success' : 'bi bi-circle'"></i> Head</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-lg-6">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Requisition #</dt>
+            <dd class="col-sm-8 fw-semibold">{{ req.requisitionNumber }}</dd>
+            <dt class="col-sm-4">Job Card</dt>
+            <dd class="col-sm-8">
+              @if (req.jobCardId) {
+                <a [routerLink]="['/workshop/job-cards', req.jobCardId]">{{ req.jobCardNumber }}</a>
+                <div class="small text-muted">{{ req.jobCardTitle }}</div>
+              }
+            </dd>
+            <dt class="col-sm-4">Vehicle</dt>
+            <dd class="col-sm-8">
+              {{ req.vehicleName }}
+              @if (req.vehicleRegistrationNumber) {
+                <span class="text-muted small">({{ req.vehicleRegistrationNumber }})</span>
+              }
+            </dd>
+            <dt class="col-sm-4">Created</dt>
+            <dd class="col-sm-8">
+              {{ req.createdAt | date: 'MMM d, y HH:mm' }}
+              <div class="small text-muted">by {{ req.createdByUserName || '—' }}</div>
+            </dd>
+            @if (req.submittedAt) {
+              <dt class="col-sm-4">Submitted</dt>
+              <dd class="col-sm-8">{{ req.submittedAt | date: 'MMM d, y HH:mm' }}</dd>
+            }
+          </dl>
+        </div>
+        <div class="col-lg-6">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Total Amount</dt>
+            <dd class="col-sm-8 fw-bold">{{ req.totalAmount | money }}</dd>
+            @if (req.managerApprovedAt) {
+              <dt class="col-sm-4">Manager Approved</dt>
+              <dd class="col-sm-8">
+                {{ req.managerApprovedAt | date: 'MMM d, y HH:mm' }}
+                <div class="small text-muted">by {{ req.managerApprovedByName || '—' }}</div>
+              </dd>
+            }
+            @if (req.managerRejectedAt) {
+              <dt class="col-sm-4">Manager Rejected</dt>
+              <dd class="col-sm-8">
+                {{ req.managerRejectedAt | date: 'MMM d, y HH:mm' }}
+                <div class="small text-muted">by {{ req.managerApprovedByName || '—' }}</div>
+              </dd>
+            }
+            @if (req.headApprovedAt) {
+              <dt class="col-sm-4">Head Approved</dt>
+              <dd class="col-sm-8">
+                {{ req.headApprovedAt | date: 'MMM d, y HH:mm' }}
+                <div class="small text-muted">by {{ req.headApprovedByName || '—' }}</div>
+              </dd>
+            }
+            @if (req.headRejectedAt) {
+              <dt class="col-sm-4">Head Rejected</dt>
+              <dd class="col-sm-8">
+                {{ req.headRejectedAt | date: 'MMM d, y HH:mm' }}
+                <div class="small text-muted">by {{ req.headApprovedByName || '—' }}</div>
+              </dd>
+            }
+            @if (req.completedAt) {
+              <dt class="col-sm-4">Completed</dt>
+              <dd class="col-sm-8">{{ req.completedAt | date: 'MMM d, y HH:mm' }}</dd>
+            }
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (req.description) {
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">Purpose</div>
+      <div class="card-body" style="white-space: pre-line">{{ req.description }}</div>
+    </div>
+  }
+
+  <div class="card mb-3">
+    <div class="card-header bg-white fw-semibold">Items ({{ req.itemCount }})</div>
+    <app-requisition-items-table [items]="req.items ?? []" [total]="req.totalAmount" variant="detail" />
+  </div>
+
+  @if (req.managerRemarks || req.headRemarks) {
+    <div class="card">
+      <div class="card-header bg-white fw-semibold">Approval Remarks</div>
+      <div class="card-body">
+        @if (req.managerRemarks) {
+          <div class="mb-3">
+            <div class="small text-muted">Manager Remarks</div>
+            <div style="white-space: pre-line">{{ req.managerRemarks }}</div>
+          </div>
+        }
+        @if (req.headRemarks) {
+          <div>
+            <div class="small text-muted">Head Remarks</div>
+            <div style="white-space: pre-line">{{ req.headRemarks }}</div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <app-empty-state message="Requisition not found." icon="list-check">
+    <a routerLink="/workshop/requisitions" class="btn btn-sm btn-primary">Back to Requisitions</a>
+  </app-empty-state>
+}

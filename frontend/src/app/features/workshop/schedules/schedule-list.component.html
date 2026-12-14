@@ -1,0 +1,135 @@
+<app-page-header title="Maintenance Schedules" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Schedules' }]">
+  <a routerLink="/workshop/schedules/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Schedule Maintenance</a>
+</app-page-header>
+
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-calendar-event me-2"></i>Scheduled Maintenance</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search type, vehicle, technician" (input)="list.search($any($event.target).value)" aria-label="Search schedules" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [value]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('priority', $any($event.target).value)" aria-label="Filter by priority">
+          <option value="">Any priority</option>
+          @for (p of priorities; track p.value) {
+            <option [value]="p.value">{{ p.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No scheduled maintenance yet." icon="calendar-x" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('vehicle.registrationNumber')">Vehicle</th>
+            <th class="sortable" (click)="list.sort('scheduleType')">Maintenance Type</th>
+            <th class="sortable" (click)="list.sort('scheduledDate')">Scheduled Date</th>
+            <th class="sortable" (click)="list.sort('nextServiceDate')">Next Service</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Est. Hours</th>
+            <th>Assigned To</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list.items(); track s.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ s.vehicleRegistrationNumber || 'N/A' }}</div>
+                <small class="text-muted">{{ s.vehicleMake }} {{ s.vehicleModel }}</small>
+              </td>
+              <td>{{ s.scheduleType | humanize }}</td>
+              <td class="text-nowrap">{{ s.scheduledDate | date: 'mediumDate' }}</td>
+              <td class="text-nowrap">{{ s.nextServiceDate ? (s.nextServiceDate | date: 'mediumDate') : '-' }}</td>
+              <td><app-status-badge [status]="s.priority" [color]="s.priority === 'NORMAL' ? 'info' : s.priority === 'HIGH' ? 'warning' : 'danger'" /></td>
+              <td><app-status-badge [status]="s.status" /></td>
+              <td>{{ s.estimatedHours !== null ? s.estimatedHours + ' hrs' : '-' }}</td>
+              <td>{{ s.assignedTo || '-' }}</td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="['/workshop/schedules', s.id, 'edit']" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(s)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-calendar-check me-2"></i>Upcoming Services (from Maintenance Records)</div>
+  @if (upcomingLoading()) {
+    <app-loading />
+  } @else if (!upcoming().length) {
+    <app-empty-state message="No upcoming services scheduled." icon="calendar-check" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th>Service Type</th>
+            <th>Last Service Date</th>
+            <th>Next Service Due</th>
+            <th>Service Provider</th>
+            <th class="text-end">Cost</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of upcoming(); track u.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ u.vehicleRegistrationNumber || 'N/A' }}</div>
+                <small class="text-muted">{{ u.vehicleMake }} {{ u.vehicleModel }}</small>
+              </td>
+              <td>{{ u.typeDisplay }}</td>
+              <td class="text-nowrap">{{ u.serviceDate | date: 'mediumDate' }}</td>
+              <td class="text-nowrap">
+                @if (u.daysUntilService !== null && u.daysUntilService <= 7) {
+                  <span class="badge text-bg-danger">{{ u.nextServiceDate | date: 'mediumDate' }} ({{ u.daysUntilService }} days)</span>
+                } @else {
+                  {{ u.nextServiceDate | date: 'mediumDate' }}
+                }
+              </td>
+              <td>{{ u.serviceProvider || 'In-house' }}</td>
+              <td class="text-end text-nowrap">{{ u.cost | money }}</td>
+              <td class="table-actions">
+                <a [routerLink]="['/workshop/maintenance', u.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

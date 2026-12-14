@@ -1,0 +1,52 @@
+<app-page-header title="General Settings" [breadcrumbs]="[{ label: 'Settings', link: '/settings' }, { label: 'General' }]">
+  <a routerLink="/settings" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">System Configuration</div>
+      <div class="card-body">
+        <div class="alert alert-secondary small">
+          <i class="bi bi-lock me-1"></i>These values are set in the server configuration and cannot be changed from this page yet.
+        </div>
+        <div class="row g-3 align-items-center">
+          <label class="col-sm-3 col-form-label" for="g-company">Company Name</label>
+          <div class="col-sm-9">
+            <input id="g-company" class="form-control" [value]="settings.companyName" readonly />
+            <div class="form-text">Appears in the application header and reports.</div>
+          </div>
+          <label class="col-sm-3 col-form-label" for="g-tz">Time Zone</label>
+          <div class="col-sm-9"><input id="g-tz" class="form-control" [value]="settings.timeZone" readonly /></div>
+          <label class="col-sm-3 col-form-label" for="g-currency">Currency</label>
+          <div class="col-sm-9"><input id="g-currency" class="form-control" [value]="settings.currency" readonly /></div>
+          <label class="col-sm-3 col-form-label" for="g-date">Date Format</label>
+          <div class="col-sm-9">
+            <input id="g-date" class="form-control" [value]="settings.dateFormat" readonly />
+            <div class="form-text">Format used by the API; screens show dates in the browser's local style.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Information</div>
+      <div class="card-body">
+        <div class="alert alert-info small">
+          <i class="bi bi-info-circle me-1"></i><strong>Note:</strong> changes to general settings affect all users and may require
+          users to refresh their browsers.
+        </div>
+        <h3 class="h6">System Information</h3>
+        <dl class="row detail-list small mb-0">
+          <dt class="col-6">Version</dt>
+          <dd class="col-6">{{ settings.version }}</dd>
+          <dt class="col-6">Frontend</dt>
+          <dd class="col-6">Angular {{ angularVersion }}</dd>
+          <dt class="col-6">Backend</dt>
+          <dd class="col-6">{{ settings.backend }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>

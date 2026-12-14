@@ -1,0 +1,112 @@
+<app-page-header title="Maintenance Records" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Records' }]">
+  <a routerLink="/workshop/maintenance/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Maintenance Record</a>
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Total Maintenance" icon="tools" color="primary" [value]="stats()?.totalRecords ?? '…'" note="All records" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Total Cost" icon="cash-coin" color="success" [value]="stats() ? (stats()!.totalCost | money) : '…'" note="All time" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="This Month" icon="calendar3" color="info" [value]="stats()?.thisMonth ?? '…'" [note]="(today | date: 'MMM y') ?? ''" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card
+      label="Upcoming"
+      icon="calendar-event"
+      color="warning"
+      [value]="stats()?.upcoming ?? '…'"
+      [note]="'Next 30 days' + (stats()?.overdue ? ' · ' + stats()!.overdue + ' overdue' : '')"
+    />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search description, vehicle, provider" (input)="list.search($any($event.target).value)" aria-label="Search maintenance records" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [value]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" (change)="list.setFilter('type', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">All types</option>
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-auto">
+        <input type="date" class="form-control" (change)="list.setFilter('from', $any($event.target).value)" aria-label="Service date from" title="Service date from" />
+      </div>
+      <div class="col-6 col-md-auto">
+        <input type="date" class="form-control" (change)="list.setFilter('to', $any($event.target).value)" aria-label="Service date to" title="Service date to" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No maintenance records found. Start by adding your first maintenance record." icon="wrench">
+      <a routerLink="/workshop/maintenance/new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Maintenance Record</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('serviceDate')">Service Date</th>
+            <th class="sortable" (click)="list.sort('vehicle.registrationNumber')">Vehicle</th>
+            <th class="sortable" (click)="list.sort('type')">Type</th>
+            <th>Description</th>
+            <th class="sortable text-end" (click)="list.sort('cost')">Cost</th>
+            <th class="sortable" (click)="list.sort('nextServiceDate')">Next Service</th>
+            <th>Service Provider</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of list.items(); track r.id) {
+            <tr>
+              <td class="text-nowrap">{{ r.serviceDate | date: 'mediumDate' }}</td>
+              <td>
+                <div class="fw-semibold">{{ r.vehicleMake }} {{ r.vehicleModel }}</div>
+                <small class="text-muted">{{ r.vehicleRegistrationNumber }}</small>
+              </td>
+              <td><span class="badge text-bg-info">{{ r.typeDisplay }}</span></td>
+              <td>{{ r.description | slice: 0 : 50 }}{{ r.description.length > 50 ? '…' : '' }}</td>
+              <td class="text-end fw-semibold text-nowrap">{{ r.cost | money }}</td>
+              <td class="text-nowrap">
+                @if (r.nextServiceDate) {
+                  <div>{{ r.nextServiceDate | date: 'mediumDate' }}</div>
+                  <app-next-service-badge [overdue]="r.overdue" [days]="r.daysUntilService" />
+                } @else {
+                  <span class="text-muted">N/A</span>
+                }
+              </td>
+              <td>{{ r.serviceProvider || 'In-house' }}</td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="['/workshop/maintenance', r.id]" class="btn btn-sm btn-outline-secondary me-1" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="['/workshop/maintenance', r.id, 'edit']" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(r)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

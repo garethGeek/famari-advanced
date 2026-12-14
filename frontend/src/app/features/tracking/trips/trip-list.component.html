@@ -1,0 +1,141 @@
+<app-page-header title="Vehicle Trips" [breadcrumbs]="[{ label: 'GPS Tracking', link: '/tracking' }, { label: 'Trips' }]">
+  <button type="button" class="btn btn-primary" (click)="formOpen.set(true)"><i class="bi bi-plus-lg me-1"></i>Record Trip</button>
+</app-page-header>
+
+<div class="card mb-3">
+  <div class="card-header">Trip Filters</div>
+  <div class="card-body">
+    <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="row g-2 align-items-end">
+      <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="f-vehicle">Vehicle</label>
+        <select id="f-vehicle" class="form-select" formControlName="vehicleId">
+          <option [ngValue]="null">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [ngValue]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label class="form-label" for="f-driver">Driver</label>
+        <select id="f-driver" class="form-select" formControlName="driverId">
+          <option [ngValue]="null">All drivers</option>
+          @for (d of drivers(); track d.id) {
+            <option [ngValue]="d.id">{{ d.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label class="form-label" for="f-start">Start date</label>
+        <input id="f-start" type="date" class="form-control" formControlName="startDate" />
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label class="form-label" for="f-end">End date</label>
+        <input id="f-end" type="date" class="form-control" formControlName="endDate" />
+      </div>
+      <div class="col-sm-6 col-lg-1">
+        <label class="form-label" for="f-status">Status</label>
+        <select id="f-status" class="form-select" formControlName="status">
+          <option value="">All</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+        <button type="button" class="btn btn-light border" (click)="resetFilters()" title="Clear filters"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@if (summary(); as s) {
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Total Trips" [value]="s.totalTrips" icon="sign-turn-right" color="primary" /></div>
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Total Distance" [value]="(s.totalDistance | number: '1.0-2') + ' km'" icon="signpost-2" color="success" /></div>
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Fuel Consumed" [value]="(s.totalFuel | number: '1.0-2') + ' L'" icon="fuel-pump" color="warning" /></div>
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Avg Efficiency" [value]="(s.avgEfficiency | number: '1.0-2') + ' km/L'" icon="speedometer2" color="info" /></div>
+  </div>
+}
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Trip History</span>
+    <span class="badge text-bg-primary">{{ list.page()?.totalElements ?? 0 }} trips</span>
+  </div>
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state icon="sign-turn-right" message="No trips found for the selected filters." />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('startTime')">Date</th>
+            <th>Vehicle</th>
+            <th>Driver</th>
+            <th>Route</th>
+            <th class="sortable" (click)="list.sort('distanceKm')">Distance</th>
+            <th>Duration</th>
+            <th class="sortable" (click)="list.sort('fuelConsumed')">Fuel</th>
+            <th>Efficiency</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of list.items(); track t.id) {
+            <tr>
+              <td class="small">
+                <div class="fw-semibold">{{ t.startTime | date: 'MMM d, y' }}</div>
+                <span class="text-muted">{{ t.startTime | date: 'HH:mm' }}{{ t.endTime ? ' - ' + (t.endTime | date: 'HH:mm') : '' }}</span>
+              </td>
+              <td>
+                <div class="fw-semibold">{{ t.vehicleRegistrationNumber }}</div>
+                <small class="text-muted">{{ t.vehicleName }}</small>
+              </td>
+              <td>
+                @if (t.driverName) {
+                  {{ t.driverName }}
+                } @else {
+                  <span class="text-muted">No driver</span>
+                }
+              </td>
+              <td class="small" style="max-width: 240px">
+                <div class="text-truncate" [title]="t.startAddress ?? ''"><i class="bi bi-geo-alt text-success"></i> {{ t.startAddress || 'Unknown' }}</div>
+                <div class="text-truncate" [title]="t.endAddress ?? ''"><i class="bi bi-flag text-danger"></i> {{ t.endAddress || (t.inProgress ? 'In progress' : 'Unknown') }}</div>
+              </td>
+              <td>{{ t.distanceKm | number: '1.0-2' }} km</td>
+              <td>{{ formatDuration(t.durationMinutes) }}</td>
+              <td>
+                @if (t.fuelConsumed !== null) {
+                  {{ t.fuelConsumed | number: '1.0-2' }} L
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </td>
+              <td>
+                @if (t.fuelEfficiency) {
+                  <span [class]="efficiencyClass(t.fuelEfficiency)">{{ t.fuelEfficiency | number: '1.0-2' }} km/L</span>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </td>
+              <td><app-status-badge [status]="t.status" /></td>
+              <td class="table-actions">
+                <a class="btn btn-sm btn-outline-primary me-1" [routerLink]="['/tracking/trips', t.id]" title="View details"><i class="bi bi-eye"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(t)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-trip-form-modal [open]="formOpen()" [vehicles]="vehicles()" [drivers]="drivers()" [vehicleId]="filters.controls.vehicleId.value" (closed)="formOpen.set(false)" (saved)="onSaved($event)" />

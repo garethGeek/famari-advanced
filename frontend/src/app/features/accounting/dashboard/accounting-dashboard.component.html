@@ -1,0 +1,87 @@
+<app-page-header title="Accounting Dashboard" [breadcrumbs]="[{ label: 'Accounting' }]">
+  <a routerLink="journal-entries/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Journal Entry</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (data(); as d) {
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+    <div class="col"><app-stat-card label="Total Assets" [value]="d.totalAssets | money" icon="building" color="success" note="Company assets" /></div>
+    <div class="col"><app-stat-card label="Total Liabilities" [value]="d.totalLiabilities | money" icon="credit-card" color="danger" note="Company obligations" /></div>
+    <div class="col"><app-stat-card label="Total Equity" [value]="d.totalEquity | money" icon="pie-chart" color="primary" note="Owner's equity" /></div>
+    <div class="col"><app-stat-card label="Monthly Revenue" [value]="d.monthlyRevenue | money" icon="graph-up-arrow" color="info" [note]="(d.monthStart | date: 'MMMM y') ?? ''" /></div>
+  </div>
+
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+    <div class="col"><app-stat-card label="Chart of Accounts" [value]="d.totalAccounts" icon="list-columns" color="secondary" note="Accounts" /></div>
+    <div class="col"><app-stat-card label="Journal Entries" [value]="d.totalJournalEntries" icon="journal-text" color="secondary" note="All entries" /></div>
+    <div class="col"><app-stat-card label="Accounts Receivable" [value]="d.totalReceivables | money" icon="arrow-down-left-circle" color="warning" note="Open invoices" /></div>
+    <div class="col"><app-stat-card label="Accounts Payable" [value]="d.totalPayables | money" icon="arrow-up-right-circle" color="warning" note="Open bills" /></div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header fw-semibold"><i class="bi bi-heart-pulse me-1"></i>Financial Health Indicators</div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <tbody>
+              @for (i of indicators(); track i.label) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ i.label }}</div>
+                    <div class="small text-body-secondary">{{ i.hint }}</div>
+                  </td>
+                  <td class="text-end"><span class="badge fs-6" [class]="'text-bg-' + i.color">{{ i.value }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer small text-body-secondary">
+          Cash on hand {{ d.totalCash | money }} in {{ d.bankAccountsCount }} active bank account(s);
+          fixed assets {{ d.totalFixedAssets | money }}.
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header fw-semibold"><i class="bi bi-clock-history me-1"></i>Recent Activity</div>
+        @if (!d.recentActivity.length) {
+          <app-empty-state message="No accounting activity yet." icon="clock-history" />
+        } @else {
+          <ul class="list-group list-group-flush">
+            @for (a of d.recentActivity; track $index) {
+              <li class="list-group-item d-flex align-items-start gap-3">
+                <i class="bi fs-4" [class]="'bi-' + activityIcon(a.type)"></i>
+                <div class="flex-grow-1">
+                  <div class="fw-semibold">{{ a.description }}</div>
+                  <div class="small text-body-secondary">{{ a.details }}</div>
+                  <div class="small text-body-secondary">{{ a.date | date: 'mediumDate' }}</div>
+                </div>
+                <div class="fw-semibold text-nowrap">{{ a.amount | money }}</div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-header fw-semibold"><i class="bi bi-lightning me-1"></i>Quick Actions</div>
+    <div class="card-body">
+      <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-2">
+        <div class="col"><a routerLink="journal-entries/new" class="btn btn-outline-primary w-100 py-3"><i class="bi bi-plus-circle d-block fs-4"></i>New Journal Entry</a></div>
+        <div class="col"><a routerLink="chart-of-accounts" class="btn btn-outline-secondary w-100 py-3"><i class="bi bi-list-columns d-block fs-4"></i>Chart of Accounts</a></div>
+        <div class="col"><a routerLink="reports/trial-balance" class="btn btn-outline-info w-100 py-3"><i class="bi bi-calculator d-block fs-4"></i>Trial Balance</a></div>
+        <div class="col"><a routerLink="receivables" class="btn btn-outline-success w-100 py-3"><i class="bi bi-arrow-down-left-circle d-block fs-4"></i>Receivables</a></div>
+        <div class="col"><a routerLink="payables" class="btn btn-outline-warning w-100 py-3"><i class="bi bi-arrow-up-right-circle d-block fs-4"></i>Payables</a></div>
+        <div class="col"><a routerLink="bank-cash" class="btn btn-outline-dark w-100 py-3"><i class="bi bi-bank d-block fs-4"></i>Bank &amp; Cash</a></div>
+      </div>
+    </div>
+  </div>
+} @else {
+  <app-empty-state message="The dashboard could not be loaded." icon="exclamation-triangle" />
+}

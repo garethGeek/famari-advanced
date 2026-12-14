@@ -1,0 +1,91 @@
+<app-page-header title="Expenses" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Expenses' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Expense</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Expenses" [value]="summary()?.totalExpenses | money" icon="wallet2" color="danger" note="All time" /></div>
+  <div class="col"><app-stat-card label="This Month" [value]="summary()?.thisMonth | money" icon="calendar-month" color="warning" /></div>
+  <div class="col"><app-stat-card label="Average/Month" [value]="summary()?.averagePerMonth | money" icon="bar-chart" color="info" note="Months with expenses" /></div>
+  <div class="col"><app-stat-card label="Total Records" [value]="summary()?.totalRecords ?? 0" icon="receipt" color="primary" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <input type="search" class="form-control" placeholder="Search description, vendor, receipt"
+          (input)="list.search($any($event.target).value)" aria-label="Search expenses" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('category', $any($event.target).value)" aria-label="Filter by category">
+          <option value="">All categories</option>
+          @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All vehicles</option>
+          @for (v of vehicles(); track v.id) { <option [value]="v.id">{{ v.name }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <select class="form-select" (change)="list.setFilter('paymentMethod', $any($event.target).value)" aria-label="Filter by payment method">
+          <option value="">Method</option>
+          @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateFrom', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateTo', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No expenses recorded." icon="wallet2">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add First Expense</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('expenseDate')">Date</th>
+            <th class="sortable" (click)="list.sort('category')">Category</th>
+            <th>Description</th>
+            <th class="sortable text-end" (click)="list.sort('amount')">Amount</th>
+            <th>Vehicle</th>
+            <th class="sortable" (click)="list.sort('vendor')">Vendor</th>
+            <th>Payment Method</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of list.items(); track e.id) {
+            <tr>
+              <td class="text-nowrap">{{ e.expenseDate | date: 'mediumDate' }}</td>
+              <td><span class="badge text-bg-info">{{ e.categoryLabel }}</span></td>
+              <td>{{ e.description | slice: 0 : 60 }}{{ e.description.length > 60 ? '…' : '' }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ e.amount | money }}</td>
+              <td>{{ e.vehicleLabel ?? 'General' }}</td>
+              <td>{{ e.vendor ?? 'N/A' }}</td>
+              <td>{{ methodLabel(e.paymentMethod) || 'N/A' }}</td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[e.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[e.id, 'edit']" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(e)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

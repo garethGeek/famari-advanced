@@ -1,0 +1,264 @@
+<app-page-header [title]="isEdit() ? 'Edit Vehicle' : 'Add New Vehicle'"
+  [subtitle]="vehicle() ? vehicle()!.registrationNumber + ' - ' + vehicle()!.make + ' ' + vehicle()!.model : ''"
+  [breadcrumbs]="[{ label: 'Fleet' }, { label: 'Vehicles', link: '/fleet/vehicles' }, { label: isEdit() ? 'Edit' : 'Add' }]">
+  <a routerLink="/fleet/vehicles" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Vehicles</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading text="Loading vehicle…" />
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-truck me-1"></i>Vehicle Information</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label required" for="v-make">Make</label>
+            <input id="v-make" class="form-control" formControlName="make" placeholder="e.g. Scania" />
+            <app-field-error [control]="form.controls.make" label="Make" [server]="serverErrors()['make']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-model">Model</label>
+            <input id="v-model" class="form-control" formControlName="model" placeholder="e.g. R500" />
+            <app-field-error [control]="form.controls.model" label="Model" [server]="serverErrors()['model']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-year">Year</label>
+            <input id="v-year" type="number" class="form-control" formControlName="year" [min]="minYear" [max]="maxYear" />
+            <app-field-error [control]="form.controls.year" label="Year" [server]="serverErrors()['year']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-type">Type</label>
+            <select id="v-type" class="form-select" formControlName="type">
+              <option value="">Select Type</option>
+              @for (t of types; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.type" label="Type" [server]="serverErrors()['type']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-reg">Registration Number</label>
+            <input id="v-reg" class="form-control" formControlName="registrationNumber" />
+            <app-field-error [control]="form.controls.registrationNumber" label="Registration number" [server]="serverErrors()['registrationNumber']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-chassis">Chassis Number</label>
+            <input id="v-chassis" class="form-control" formControlName="chassisNumber" />
+            <app-field-error [control]="form.controls.chassisNumber" label="Chassis number" [server]="serverErrors()['chassisNumber']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-fuel">Fuel Type</label>
+            <select id="v-fuel" class="form-select" formControlName="fuelType">
+              <option value="">Select Fuel Type</option>
+              @for (f of fuelTypes; track f.value) {
+                <option [value]="f.value">{{ f.label }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.fuelType" label="Fuel type" [server]="serverErrors()['fuelType']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-status">Status</label>
+            <select id="v-status" class="form-select" formControlName="status">
+              <option value="">Select Status</option>
+              @for (s of statuses; track s.value) {
+                <option [value]="s.value">{{ s.label }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.status" label="Status" [server]="serverErrors()['status']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-capacity">Capacity</label>
+            <div class="input-group">
+              <input id="v-capacity" type="number" step="0.01" min="0" class="form-control" formControlName="capacity" />
+              <span class="input-group-text">tons</span>
+            </div>
+            <app-field-error [control]="form.controls.capacity" label="Capacity" [server]="serverErrors()['capacity']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-mileage">Current Mileage</label>
+            <div class="input-group">
+              <input id="v-mileage" type="number" step="0.01" min="0" class="form-control" formControlName="currentMileage" />
+              <span class="input-group-text">km</span>
+            </div>
+            <app-field-error [control]="form.controls.currentMileage" label="Current mileage" [server]="serverErrors()['currentMileage']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-color">Color</label>
+            <input id="v-color" class="form-control" formControlName="color" />
+            <app-field-error [control]="form.controls.color" label="Color" [server]="serverErrors()['color']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-engine">Engine Number</label>
+            <input id="v-engine" class="form-control" formControlName="engineNumber" />
+            <app-field-error [control]="form.controls.engineNumber" label="Engine number" [server]="serverErrors()['engineNumber']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-shield-check me-1"></i>Purchase, Insurance &amp; Documents</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label" for="v-price">Purchase Price (TZS)</label>
+            <input id="v-price" type="number" step="0.01" min="0" class="form-control" formControlName="purchasePrice" />
+            <app-field-error [control]="form.controls.purchasePrice" label="Purchase price" [server]="serverErrors()['purchasePrice']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-pdate">Purchase Date</label>
+            <input id="v-pdate" type="date" class="form-control" formControlName="purchaseDate" />
+            <app-field-error [control]="form.controls.purchaseDate" label="Purchase date" [server]="serverErrors()['purchaseDate']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-insurer">Insurance Provider</label>
+            <input id="v-insurer" class="form-control" formControlName="insuranceProvider" />
+            <app-field-error [control]="form.controls.insuranceProvider" label="Insurance provider" [server]="serverErrors()['insuranceProvider']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-policy">Insurance Policy Number</label>
+            <input id="v-policy" class="form-control" formControlName="insurancePolicyNumber" />
+            <app-field-error [control]="form.controls.insurancePolicyNumber" label="Policy number" [server]="serverErrors()['insurancePolicyNumber']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-insexp">Insurance Expiry</label>
+            <input id="v-insexp" type="date" class="form-control" formControlName="insuranceExpiry" />
+            <app-field-error [control]="form.controls.insuranceExpiry" label="Insurance expiry" [server]="serverErrors()['insuranceExpiry']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-regexp">Registration Expiry</label>
+            <input id="v-regexp" type="date" class="form-control" formControlName="registrationExpiry" />
+            <app-field-error [control]="form.controls.registrationExpiry" label="Registration expiry" [server]="serverErrors()['registrationExpiry']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-fitexp">Fitness Expiry</label>
+            <input id="v-fitexp" type="date" class="form-control" formControlName="fitnessExpiry" />
+            <app-field-error [control]="form.controls.fitnessExpiry" label="Fitness expiry" [server]="serverErrors()['fitnessExpiry']" [tick]="tick()" />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="v-notes">Notes</label>
+            <textarea id="v-notes" rows="3" class="form-control" formControlName="notes" placeholder="Additional notes about the vehicle"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    @if (!isEdit()) {
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="form-check">
+            <input id="v-trailer" type="checkbox" class="form-check-input" [checked]="trailerOpen()" (change)="toggleTrailer($any($event.target).checked)" />
+            <label class="form-check-label fw-semibold" for="v-trailer">Also register a trailer for this vehicle</label>
+          </div>
+          <div class="form-text">Tick this box to register a trailer along with this vehicle. It is saved as a separate vehicle of type Trailer.</div>
+          @if (serverErrors()['trailerProvided']) {
+            <div class="invalid-feedback d-block">{{ serverErrors()['trailerProvided'] }}</div>
+          }
+        </div>
+
+        @if (trailerOpen()) {
+          <div class="card-body border-top" [formGroup]="trailer">
+            <h2 class="h6 mb-3"><i class="bi bi-truck-flatbed me-1"></i>Trailer Information</h2>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label required" for="t-make">Trailer Make</label>
+                <input id="t-make" class="form-control" formControlName="make" />
+                <app-field-error [control]="trailer.controls.make" label="Trailer make" [server]="serverErrors()['trailer.make']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="t-model">Trailer Model</label>
+                <input id="t-model" class="form-control" formControlName="model" />
+                <app-field-error [control]="trailer.controls.model" label="Trailer model" [server]="serverErrors()['trailer.model']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="t-year">Trailer Year</label>
+                <input id="t-year" type="number" class="form-control" formControlName="year" [min]="minYear" [max]="maxYear" />
+                <app-field-error [control]="trailer.controls.year" label="Trailer year" [server]="serverErrors()['trailer.year']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="t-reg">Registration Number</label>
+                <input id="t-reg" class="form-control" formControlName="registrationNumber" />
+                <app-field-error [control]="trailer.controls.registrationNumber" label="Trailer registration number" [server]="serverErrors()['trailer.registrationNumber']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="t-chassis">Chassis Number</label>
+                <input id="t-chassis" class="form-control" formControlName="chassisNumber" />
+                <app-field-error [control]="trailer.controls.chassisNumber" label="Trailer chassis number" [server]="serverErrors()['trailer.chassisNumber']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-capacity">Capacity</label>
+                <div class="input-group">
+                  <input id="t-capacity" type="number" step="0.01" min="0" class="form-control" formControlName="capacity" />
+                  <span class="input-group-text">tons</span>
+                </div>
+                <app-field-error [control]="trailer.controls.capacity" label="Trailer capacity" [server]="serverErrors()['trailer.capacity']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="t-status">Status</label>
+                <select id="t-status" class="form-select" formControlName="status">
+                  <option value="">Select Status</option>
+                  @for (s of statuses; track s.value) {
+                    <option [value]="s.value">{{ s.label }}</option>
+                  }
+                </select>
+                <app-field-error [control]="trailer.controls.status" label="Trailer status" [server]="serverErrors()['trailer.status']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-color">Trailer Color</label>
+                <input id="t-color" class="form-control" formControlName="color" />
+                <app-field-error [control]="trailer.controls.color" label="Trailer color" [server]="serverErrors()['trailer.color']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-price">Purchase Price (TZS)</label>
+                <input id="t-price" type="number" step="0.01" min="0" class="form-control" formControlName="purchasePrice" />
+                <app-field-error [control]="trailer.controls.purchasePrice" label="Trailer purchase price" [server]="serverErrors()['trailer.purchasePrice']" [tick]="tick()" />
+              </div>
+            </div>
+
+            <h3 class="h6 mt-4 mb-3">Trailer Dates &amp; Insurance</h3>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label" for="t-pdate">Purchase Date</label>
+                <input id="t-pdate" type="date" class="form-control" formControlName="purchaseDate" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-insurer">Insurance Provider</label>
+                <input id="t-insurer" class="form-control" formControlName="insuranceProvider" />
+                <app-field-error [control]="trailer.controls.insuranceProvider" label="Trailer insurance provider" [server]="serverErrors()['trailer.insuranceProvider']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-insexp">Insurance Expiry</label>
+                <input id="t-insexp" type="date" class="form-control" formControlName="insuranceExpiry" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-regexp">Registration Expiry</label>
+                <input id="t-regexp" type="date" class="form-control" formControlName="registrationExpiry" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-fitexp">Fitness Expiry</label>
+                <input id="t-fitexp" type="date" class="form-control" formControlName="fitnessExpiry" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="t-notes">Notes</label>
+                <textarea id="t-notes" rows="1" class="form-control" formControlName="notes"></textarea>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+      <a routerLink="/fleet/vehicles" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        } @else {
+          <i class="bi bi-save me-1"></i>
+        }
+        {{ isEdit() ? 'Update Vehicle' : 'Save Vehicle' }}
+      </button>
+    </div>
+  </form>
+}

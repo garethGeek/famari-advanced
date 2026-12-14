@@ -1,0 +1,92 @@
+<app-page-header
+  [title]="editing() ? 'Edit Maintenance Record' : 'Add Maintenance Record'"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Records', link: '/workshop/maintenance' }, { label: editing() ? 'Edit' : 'Add' }]"
+>
+  <a routerLink="/workshop/maintenance" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Maintenance</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-wrench me-2"></i>Maintenance Information</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label required" for="mr-vehicle">Vehicle</label>
+          <select id="mr-vehicle" class="form-select" formControlName="vehicleId">
+            <option [ngValue]="null">Select Vehicle</option>
+            @for (v of vehicles(); track v.id) {
+              <option [ngValue]="v.id">{{ v.name }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="mr-date">Service Date</label>
+          <input id="mr-date" type="date" class="form-control" formControlName="serviceDate" />
+          <app-field-error [control]="form.controls.serviceDate" label="Service date" [server]="serverErrors()['serviceDate']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="mr-type">Type</label>
+          <select id="mr-type" class="form-select" formControlName="type">
+            <option value="">Select Type</option>
+            @for (t of types; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.type" label="Type" [server]="serverErrors()['type']" [tick]="tick()" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="mr-mileage">Mileage</label>
+          <div class="input-group">
+            <input id="mr-mileage" type="number" min="0" class="form-control" formControlName="mileage" />
+            <span class="input-group-text">km</span>
+          </div>
+          <div class="form-text">Vehicle mileage at the time of service.</div>
+          <app-field-error [control]="form.controls.mileage" label="Mileage" [server]="serverErrors()['mileage']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="mr-cost">Cost</label>
+          <div class="input-group">
+            <input id="mr-cost" type="number" step="0.01" min="0" class="form-control text-end" formControlName="cost" />
+            <span class="input-group-text">TZS</span>
+          </div>
+          <app-field-error [control]="form.controls.cost" label="Cost" [server]="serverErrors()['cost']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="mr-provider">Service Provider</label>
+          <input id="mr-provider" class="form-control" formControlName="serviceProvider" />
+          <div class="form-text">Leave empty for in-house maintenance.</div>
+          <app-field-error [control]="form.controls.serviceProvider" label="Service provider" [server]="serverErrors()['serviceProvider']" [tick]="tick()" />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label required" for="mr-description">Description</label>
+          <textarea id="mr-description" rows="3" class="form-control" formControlName="description" placeholder="Description of maintenance work"></textarea>
+          <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+        </div>
+      </div>
+
+      <h2 class="h6 mt-4 mb-3"><i class="bi bi-calendar-plus me-2"></i>Next Service Schedule</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="mr-next">Next Service Date</label>
+          <input id="mr-next" type="date" class="form-control" formControlName="nextServiceDate" />
+          <div class="form-text">When is the next service due for this type of maintenance?</div>
+          <app-field-error [control]="form.controls.nextServiceDate" label="Next service date" [server]="serverErrors()['nextServiceDate']" [tick]="tick()" />
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white text-end">
+      <a routerLink="/workshop/maintenance" class="btn btn-light me-2">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        <i class="bi bi-save me-1"></i>{{ editing() ? 'Update Record' : 'Save Maintenance Record' }}
+      </button>
+    </div>
+  </form>
+}

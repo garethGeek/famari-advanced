@@ -1,0 +1,78 @@
+<app-page-header title="Customer Orders" [breadcrumbs]="[{ label: 'Customers', link: '/customers' }, { label: 'Orders' }]" />
+
+<div class="card">
+  <div class="card-header">All Customer Orders</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input
+          type="search"
+          class="form-control"
+          placeholder="Search order number, customer or address"
+          (input)="list.search($any($event.target).value)"
+          aria-label="Search orders"
+        />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('customerId', $any($event.target).value)" aria-label="Filter by customer">
+          <option value="">All customers</option>
+          @for (c of customers(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s | humanize }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No orders found. No customer orders have been created yet." icon="cart" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('orderNumber')">Order #</th>
+            <th>Customer</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="sortable" (click)="list.sort('pickupDate')">Pickup Date</th>
+            <th class="sortable text-end" (click)="list.sort('amount')">Amount</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of list.items(); track o.id) {
+            <tr>
+              <td class="fw-semibold">{{ o.orderNumber }}</td>
+              <td>
+                @if (o.customerId) {
+                  <a [routerLink]="['/customers', o.customerId]" class="text-decoration-none">{{ o.customerName || 'N/A' }}</a>
+                } @else {
+                  <span class="text-muted">N/A</span>
+                }
+              </td>
+              <td><app-status-badge [status]="o.status" /></td>
+              <td>{{ o.pickupDate ? (o.pickupDate | date: 'MMM d, y') : 'N/A' }}</td>
+              <td class="text-end">{{ o.amount | money: 'TSh' : 0 }}</td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(o)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

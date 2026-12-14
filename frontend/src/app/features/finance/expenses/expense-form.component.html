@@ -1,0 +1,72 @@
+<app-page-header [title]="isEdit() ? 'Edit Expense' : 'Add New Expense'"
+  [breadcrumbs]="[{ label: 'Finance' }, { label: 'Expenses', link: '/finance/expenses' }, { label: isEdit() ? 'Edit' : 'Add' }]">
+  <a [routerLink]="isEdit() ? ['/finance/expenses', id()] : '/finance/expenses'" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label required" for="e-category">Category</label>
+            <select id="e-category" class="form-select" formControlName="category">
+              <option value="">Select Category</option>
+              @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+            </select>
+            <app-field-error [control]="form.controls.category" label="Category" [server]="serverErrors()['category']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="e-date">Expense Date</label>
+            <input id="e-date" type="date" class="form-control" formControlName="expenseDate" />
+            <app-field-error [control]="form.controls.expenseDate" label="Expense date" [server]="serverErrors()['expenseDate']" [tick]="tick()" />
+          </div>
+          <div class="col-12">
+            <label class="form-label required" for="e-description">Description</label>
+            <textarea id="e-description" rows="3" class="form-control" formControlName="description"></textarea>
+            <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="e-amount">Amount (TZS)</label>
+            <input id="e-amount" type="number" step="0.01" min="0" class="form-control" formControlName="amount" />
+            <app-field-error [control]="form.controls.amount" label="Amount" [server]="serverErrors()['amount']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="e-vehicle">Vehicle</label>
+            <select id="e-vehicle" class="form-select" formControlName="vehicleId">
+              <option [ngValue]="null">General Expense (No Vehicle)</option>
+              @for (v of vehicles(); track v.id) { <option [ngValue]="v.id">{{ v.name }}</option> }
+            </select>
+            <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="e-vendor">Vendor</label>
+            <input id="e-vendor" class="form-control" formControlName="vendor" />
+            <app-field-error [control]="form.controls.vendor" label="Vendor" [server]="serverErrors()['vendor']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="e-receipt">Receipt Number</label>
+            <input id="e-receipt" class="form-control" formControlName="receiptNumber" />
+            <app-field-error [control]="form.controls.receiptNumber" label="Receipt number" [server]="serverErrors()['receiptNumber']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="e-method">Payment Method</label>
+            <select id="e-method" class="form-select" formControlName="paymentMethod">
+              <option [ngValue]="null">Select Payment Method</option>
+              @for (m of methods; track m.value) { <option [ngValue]="m.value">{{ m.label }}</option> }
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mb-4">
+      <a [routerLink]="isEdit() ? ['/finance/expenses', id()] : '/finance/expenses'" class="btn btn-light border">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        <i class="bi bi-check-lg me-1"></i>{{ isEdit() ? 'Update Expense' : 'Save Expense' }}
+      </button>
+    </div>
+  </form>
+}

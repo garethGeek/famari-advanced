@@ -1,0 +1,117 @@
+<div class="row g-3">
+  <!-- Financial (this month) -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cash-stack me-1"></i>Financial</span>
+        <span class="badge text-bg-success">Monthly</span>
+      </div>
+      <div class="card-body">
+        <div class="fs-5 fw-semibold text-success text-truncate">{{ s().finance.monthlyRevenue | money: currency() : 0 }}</div>
+        <div class="small text-muted mb-2">Total Revenue</div>
+        <div class="row g-2 small">
+          <div class="col-6">
+            <div class="text-muted">Expenses</div>
+            <strong class="text-danger">{{ s().finance.monthlyExpenses | money: currency() : 0 }}</strong>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Profit</div>
+            <strong [class]="s().finance.monthlyProfit >= 0 ? 'text-success' : 'text-danger'">
+              {{ s().finance.monthlyProfit | money: currency() : 0 }}
+            </strong>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent small text-muted">
+        <i class="bi bi-percent me-1"></i>{{ s().finance.profitMargin | number: '1.0-1' }}% profit margin
+      </div>
+    </div>
+  </div>
+
+  <!-- Human Resources -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-1"></i>Human Resources</span>
+        <span class="badge text-bg-warning">HR</span>
+      </div>
+      <div class="card-body">
+        <div class="fs-5 fw-semibold text-warning">{{ s().hr.totalEmployees | number }}</div>
+        <div class="small text-muted mb-2">Total Employees</div>
+        <div class="row g-2 small">
+          <div class="col-6">
+            <div class="text-muted">Present Today</div>
+            <strong class="text-success">{{ s().hr.presentToday | number }}</strong>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Attendance</div>
+            <strong class="text-info">{{ s().hr.attendanceRate | number: '1.0-1' }}%</strong>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent small text-muted">
+        <i class="bi bi-fingerprint me-1"></i>{{ s().hr.activeZktecoDevices }}/{{ s().hr.totalZktecoDevices }} devices active
+      </div>
+    </div>
+  </div>
+
+  <!-- Distance (this month) -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-signpost-split me-1"></i>Distance</span>
+        <span class="badge text-bg-info">Monthly</span>
+      </div>
+      <div class="card-body">
+        <div class="fs-5 fw-semibold text-info">{{ s().trips.totalDistanceThisMonth | number: '1.0-0' }} km</div>
+        <div class="small text-muted mb-2">Total Distance</div>
+        <div class="row g-2 small">
+          <div class="col-6">
+            <div class="text-muted">Today's Fuel</div>
+            <strong class="text-primary">{{ s().fuel.consumedToday | number: '1.0-0' }} L</strong>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Driver Usage</div>
+            <strong class="text-success">{{ s().fleet.driverUtilization | number: '1.0-1' }}%</strong>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent small text-muted">
+        <i class="bi bi-speedometer2 me-1"></i>{{ s().fleet.fleetUtilization | number: '1.0-1' }}% fleet utilization
+      </div>
+    </div>
+  </div>
+
+  <!-- Warehouse -->
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-boxes me-1"></i>Warehouse</span>
+        <span class="badge text-bg-primary">Inventory</span>
+      </div>
+      <div class="card-body">
+        <div class="fs-5 fw-semibold text-primary">{{ s().inventory.totalItems | number }}</div>
+        <div class="small text-muted mb-2">{{ inventoryLabel() }}</div>
+        <div class="row g-2 small">
+          <div class="col-6">
+            <div class="text-muted">Out of Stock</div>
+            <strong [class]="s().inventory.outOfStockItems > 0 ? 'text-danger' : 'text-success'">{{ s().inventory.outOfStockItems | number }}</strong>
+          </div>
+          <div class="col-6">
+            <div class="text-muted">Cash on Hand</div>
+            <strong class="text-info text-break">{{ s().banking.cashOnHand | money: currency() : 0 }}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-transparent small text-muted">
+        <i class="bi bi-bank me-1"></i>Bank: {{ s().banking.totalBankBalance | money: currency() : 0 }}
+        <span class="mx-1">|</span>Payroll:
+        @if (s().hr.monthlyPayroll !== null) {
+          {{ s().hr.monthlyPayroll | money: currency() : 0 }}
+        } @else {
+          <span title="Payroll is not recorded in the system yet">not available</span>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,80 @@
+<app-page-header [title]="isEdit() ? 'Edit Attendance Record' : 'Add Manual Attendance'"
+  [breadcrumbs]="[{ label: 'HR' }, { label: 'Attendance', link: '/hr/attendance' }, { label: isEdit() ? 'Edit' : 'Manual Entry' }]">
+  <a routerLink="/hr/attendance" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Attendance</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  @if (record(); as r) {
+    <div class="alert alert-info d-flex flex-wrap gap-4">
+      <span><i class="bi bi-person me-1"></i><strong>Current Employee:</strong> {{ r.employeeName }} ({{ r.employeeNumber }})</span>
+      <span><i class="bi bi-info-circle me-1"></i><strong>Source:</strong>
+        {{ r.isManualEntry ? 'Manual entry' : 'Device' + (r.deviceName || r.deviceId ? ' (' + (r.deviceName ?? r.deviceId) + ')' : '') }}
+        @if (r.createdByName) { · recorded by {{ r.createdByName }} }
+      </span>
+    </div>
+  }
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-clock me-1"></i>{{ isEdit() ? 'Edit Attendance Record' : 'Manual Attendance Entry' }}</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label required" for="att-employee">Employee</label>
+            <select id="att-employee" class="form-select" formControlName="employeeId">
+              <option [ngValue]="null">Select an employee</option>
+              @for (e of employees(); track e.id) { <option [ngValue]="e.id">{{ e.name }} ({{ e.code }})</option> }
+            </select>
+            <app-field-error [control]="form.controls.employeeId" label="Employee" [server]="serverErrors()['employeeId']" [tick]="tick()" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label required" for="att-date">Date</label>
+            <input id="att-date" type="date" class="form-control" formControlName="attendanceDate" />
+            <app-field-error [control]="form.controls.attendanceDate" label="Date" [server]="serverErrors()['attendanceDate']" [tick]="tick()" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label required" for="att-status">Status</label>
+            <select id="att-status" class="form-select" formControlName="status">
+              <option [ngValue]="null">Select status</option>
+              @for (s of statuses; track s.value) { <option [ngValue]="s.value">{{ s.label }}</option> }
+            </select>
+            <app-field-error [control]="form.controls.status" label="Status" [server]="serverErrors()['status']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="att-in">Check In Time</label>
+            <input id="att-in" type="time" class="form-control" formControlName="checkInTime" (change)="suggestStatus()" />
+            <app-field-error [control]="form.controls.checkInTime" label="Check-in time" [server]="serverErrors()['checkInTime']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="att-out">Check Out Time</label>
+            <input id="att-out" type="time" class="form-control" formControlName="checkOutTime"
+              [class.is-invalid]="form.hasError('checkOutBeforeCheckIn') && form.controls.checkOutTime.touched" />
+            @if (form.hasError('checkOutBeforeCheckIn') && (form.controls.checkOutTime.touched || tick() > 0)) {
+              <div class="invalid-feedback d-block">Check-out time must be after check-in time.</div>
+            } @else {
+              <div class="form-text">Leave empty if the employee hasn't checked out yet.</div>
+            }
+            <app-field-error [control]="form.controls.checkOutTime" label="Check-out time" [server]="serverErrors()['checkOutTime']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="att-hours">Working Hours</label>
+            <input id="att-hours" class="form-control" [value]="workingHours()" placeholder="Calculated automatically" readonly />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="att-notes">Notes</label>
+            <textarea id="att-notes" rows="3" class="form-control" formControlName="notes" placeholder="Reason for manual entry, remarks..."></textarea>
+            <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mb-4">
+      <a routerLink="/hr/attendance" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        <i class="bi bi-save me-1"></i>{{ isEdit() ? 'Update Attendance Record' : 'Save Attendance Record' }}
+      </button>
+    </div>
+  </form>
+}

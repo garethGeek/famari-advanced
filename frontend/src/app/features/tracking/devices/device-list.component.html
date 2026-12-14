@@ -1,0 +1,240 @@
+<app-page-header title="Tracking Devices" [breadcrumbs]="[{ label: 'GPS Tracking', link: '/tracking' }, { label: 'Devices' }]">
+  <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>Add Device</button>
+</app-page-header>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>GPS Tracking Devices</span>
+    <span class="badge text-bg-primary">{{ list.page()?.totalElements ?? 0 }} devices</span>
+  </div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input type="search" class="form-control" placeholder="Search device ID, SIM, phone, model or vehicle" (input)="list.search($any($event.target).value)" aria-label="Search devices" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('deviceType', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">All types</option>
+          @for (t of deviceTypes; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state icon="cpu" message="No tracking devices found. Add Teltonika or Sino Track devices to start vehicle tracking.">
+      <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>Add First Device</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('deviceId')">Device ID</th>
+            <th class="sortable" (click)="list.sort('deviceType')">Type / Model</th>
+            <th>Vehicle</th>
+            <th>SIM Card</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="sortable" (click)="list.sort('lastCommunication')">Last Communication</th>
+            <th>Location</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of list.items(); track d.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ d.deviceId }}</div>
+                @if (d.phoneNumber) {
+                  <small class="text-muted">{{ d.phoneNumber }}</small>
+                }
+              </td>
+              <td>
+                <span class="badge" [class]="d.deviceType === 'teltonika' ? 'badge text-bg-primary' : 'badge text-bg-info'">{{ deviceTypeLabel(d.deviceType) }}</span>
+                @if (d.deviceModel) {
+                  <div class="small">{{ d.deviceModel }}</div>
+                }
+              </td>
+              <td>
+                @if (d.vehicleId) {
+                  <div class="fw-semibold">{{ d.vehicleRegistrationNumber }}</div>
+                  <small class="text-muted">{{ d.vehicleName }}</small>
+                } @else {
+                  <span class="text-muted">Unassigned</span>
+                }
+              </td>
+              <td>
+                @if (d.simCardNumber) {
+                  {{ d.simCardNumber }}
+                } @else {
+                  <span class="text-muted">Not set</span>
+                }
+              </td>
+              <td>
+                <app-status-badge [status]="d.status" />
+                @if (d.status === 'ACTIVE') {
+                  <div class="small" [class]="d.online ? 'small text-success' : 'small text-danger'"><i class="bi bi-circle-fill" style="font-size: 0.5rem"></i> {{ d.online ? 'Online' : 'Offline' }}</div>
+                }
+              </td>
+              <td class="small">
+                @if (d.lastCommunication) {
+                  {{ d.lastCommunication | date: 'MMM d, y HH:mm' }}
+                  <div class="text-muted">{{ d.lastCommunication | timeAgo }}</div>
+                } @else {
+                  <span class="text-muted">Never</span>
+                }
+              </td>
+              <td class="small">
+                @if (d.lastLatitude !== null && d.lastLongitude !== null) {
+                  <a [href]="osmLink(d.lastLatitude, d.lastLongitude)" target="_blank" rel="noopener noreferrer"><i class="bi bi-geo-alt"></i> View map</a>
+                  @if (d.lastAddress) {
+                    <div class="text-muted text-truncate" style="max-width: 200px" [title]="d.lastAddress">{{ d.lastAddress }}</div>
+                  }
+                } @else {
+                  <span class="text-muted">No location</span>
+                }
+              </td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="openEdit(d)" title="Edit"><i class="bi bi-pencil"></i></button>
+                @if (d.vehicleId) {
+                  <a class="btn btn-sm btn-outline-success me-1" routerLink="/tracking/live" [queryParams]="{ vehicle: d.vehicleId }" title="Live track"><i class="bi bi-geo-alt"></i></a>
+                }
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(d)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+@if (unassigned().length) {
+  <div class="card mb-3">
+    <div class="card-header">Unassigned Vehicles <small class="text-muted fw-normal ms-1">Vehicles without tracking devices</small></div>
+    <div class="card-body">
+      <div class="row g-3">
+        @for (v of unassigned(); track v.id) {
+          <div class="col-sm-6 col-md-4 col-xl-3">
+            <div class="border rounded p-3 text-center h-100">
+              <div class="fs-6 fw-bold">{{ v.code }}</div>
+              <div class="small text-muted mb-2">{{ v.name }}</div>
+              <button type="button" class="btn btn-sm btn-primary" (click)="openCreate(v.id)"><i class="bi bi-plus-lg me-1"></i>Add Device</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<app-device-setup-guide />
+
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit tracking device' : 'Add tracking device'" size="lg" (closed)="formOpen.set(false)">
+  <form [formGroup]="form" id="deviceForm" (ngSubmit)="save()" novalidate>
+    <h6 class="text-muted"><i class="bi bi-cpu me-1"></i>Device information</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <label class="form-label required" for="d-id">Device ID (IMEI)</label>
+        <input id="d-id" class="form-control" formControlName="deviceId" inputmode="numeric" autocomplete="off" />
+        @if (imeiWarning()) {
+          <div class="form-text text-warning">An IMEI usually has 15 digits.</div>
+        } @else {
+          <div class="form-text">Unique device identifier - 15 digit IMEI number.</div>
+        }
+        <app-field-error [control]="form.controls.deviceId" label="Device ID" [server]="serverErrors()['deviceId']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label required" for="d-type">Device type</label>
+        <select id="d-type" class="form-select" formControlName="deviceType">
+          <option value="">Select device type</option>
+          @for (t of deviceTypes; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.deviceType" label="Device type" [server]="serverErrors()['deviceType']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="d-model">Device model</label>
+        <input id="d-model" class="form-control" formControlName="deviceModel" [placeholder]="modelHint()" />
+        <app-field-error [control]="form.controls.deviceModel" label="Device model" [server]="serverErrors()['deviceModel']" [tick]="tick()" />
+      </div>
+    </div>
+
+    <h6 class="text-muted"><i class="bi bi-truck me-1"></i>Vehicle &amp; network</h6>
+    <div class="row g-3 mb-3">
+      <div class="col-md-4">
+        <label class="form-label" for="d-vehicle">Vehicle</label>
+        <select id="d-vehicle" class="form-select" formControlName="vehicleId">
+          <option [ngValue]="null">Select vehicle (optional)</option>
+          @for (v of vehicleOptions(); track v.id) {
+            <option [ngValue]="v.id">{{ v.code }} - {{ v.name }}</option>
+          }
+        </select>
+        <div class="form-text">Can be assigned later. Only vehicles without a device are listed.</div>
+        <app-field-error [server]="serverErrors()['vehicleId']" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="d-sim">SIM card number</label>
+        <input id="d-sim" class="form-control" formControlName="simCardNumber" />
+        <app-field-error [control]="form.controls.simCardNumber" label="SIM card number" [server]="serverErrors()['simCardNumber']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="d-phone">Device phone number</label>
+        <input id="d-phone" class="form-control" formControlName="phoneNumber" />
+        <app-field-error [control]="form.controls.phoneNumber" label="Phone number" [server]="serverErrors()['phoneNumber']" [tick]="tick()" />
+      </div>
+    </div>
+
+    <h6 class="text-muted"><i class="bi bi-sliders me-1"></i>Configuration</h6>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="d-status">Status</label>
+        <select id="d-status" class="form-select" formControlName="status">
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+        <div class="form-text">Only active devices can send GPS data.</div>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="d-notes">Notes</label>
+        <textarea id="d-notes" class="form-control" rows="2" formControlName="notes" placeholder="Additional notes about this device"></textarea>
+        <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="d-config">Device configuration (JSON)</label>
+        <textarea id="d-config" class="form-control font-monospace small" rows="4" formControlName="configuration" placeholder='{"interval": 30}'></textarea>
+        <div class="form-text">Optional device-specific parameters as a JSON object.</div>
+        @if (form.controls.configuration.errors?.['json'] && (form.controls.configuration.touched || form.controls.configuration.dirty)) {
+          <div class="invalid-feedback d-block">Configuration must be a valid JSON object.</div>
+        }
+        <app-field-error [server]="serverErrors()['configuration']" />
+      </div>
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn btn-light" (click)="formOpen.set(false)">Cancel</button>
+    <button type="submit" form="deviceForm" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      {{ editing() ? 'Update device' : 'Add device' }}
+    </button>
+  </ng-container>
+</app-modal>

@@ -1,0 +1,146 @@
+<app-page-header title="Invoice Details" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Invoices', link: '/finance/invoices' }, { label: invoice()?.invoiceNumber ?? 'Details' }]">
+  <a routerLink="/finance/invoices" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  @if (invoice(); as inv) {
+    @if (canPay()) {
+      <button type="button" class="btn btn-success" (click)="openPayment()"><i class="bi bi-cash-coin me-1"></i>Record Payment</button>
+    }
+    <div class="position-relative">
+      <button type="button" class="btn btn-outline-info dropdown-toggle" (click)="showPrintMenu.set(!showPrintMenu())" [attr.aria-expanded]="showPrintMenu()">
+        <i class="bi bi-printer me-1"></i>Print
+      </button>
+      @if (showPrintMenu()) {
+        <ul class="dropdown-menu dropdown-menu-end show" style="right: 0; left: auto" (click)="showPrintMenu.set(false)">
+          <li><a class="dropdown-item" [routerLink]="['/finance/invoices', inv.id, 'print']"><i class="bi bi-file-earmark-text me-1"></i>Full Invoice</a></li>
+          <li><a class="dropdown-item" [routerLink]="['/finance/invoices', inv.id, 'print-compact']"><i class="bi bi-file-earmark me-1"></i>Compact Invoice</a></li>
+          <li><a class="dropdown-item" [routerLink]="['/finance/invoices', inv.id, 'print']" [queryParams]="{ pdf: 1 }"><i class="bi bi-file-earmark-pdf me-1"></i>Save as PDF</a></li>
+        </ul>
+      }
+    </div>
+    <a [routerLink]="['/finance/invoices', inv.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (invoice(); as inv) {
+  @if (inv.overdue) {
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>This invoice is {{ inv.daysOverdue }} days overdue ({{ inv.agingCategory | humanize }}). Amount due: {{ inv.amountDue | money: inv.currency }}.</div>
+  }
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex flex-wrap justify-content-between gap-3 mb-3">
+            <div>
+              <h2 class="h4 mb-1">Invoice {{ inv.invoiceNumber }}</h2>
+              <app-status-badge [status]="inv.status" />
+            </div>
+            <dl class="row small mb-0 text-md-end">
+              <dt class="col-6">Invoice Date</dt><dd class="col-6">{{ inv.invoiceDate | date: 'mediumDate' }}</dd>
+              <dt class="col-6">Due Date</dt><dd class="col-6">{{ inv.dueDate | date: 'mediumDate' }}</dd>
+              @if (inv.paidDate) { <dt class="col-6">Paid Date</dt><dd class="col-6">{{ inv.paidDate | date: 'mediumDate' }}</dd> }
+            </dl>
+          </div>
+          @if (inv.customer; as c) {
+            <div class="mb-3">
+              <div class="small text-muted text-uppercase">Bill To</div>
+              <div class="fw-semibold">{{ c.name }}</div>
+              @if (c.address) { <div class="small">{{ c.address }}</div> }
+              @if (c.city || c.postalCode) { <div class="small">{{ c.city }} {{ c.postalCode }}</div> }
+              @if (c.phone) { <div class="small">Phone: {{ c.phone }}</div> }
+              @if (c.email) { <div class="small">Email: {{ c.email }}</div> }
+            </div>
+          }
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead class="table-light">
+                <tr><th>Description</th><th class="text-center">Qty</th><th class="text-end">Unit Price</th><th class="text-end">Total</th></tr>
+              </thead>
+              <tbody>
+                @for (l of inv.lineItems ?? []; track l.id) {
+                  <tr>
+                    <td>{{ l.description }}</td>
+                    <td class="text-center">{{ l.quantity | number: '1.0-2' }}</td>
+                    <td class="text-end text-nowrap">{{ l.unitPrice | money: inv.currency }}</td>
+                    <td class="text-end text-nowrap">{{ l.totalAmount | money: inv.currency }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4" class="text-center text-muted py-3">No items found for this invoice.</td></tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr><td colspan="3" class="text-end">Subtotal</td><td class="text-end text-nowrap">{{ inv.subtotal | money: inv.currency }}</td></tr>
+                <tr><td colspan="3" class="text-end">Tax</td><td class="text-end text-nowrap">{{ inv.taxAmount | money: inv.currency }}</td></tr>
+                <tr><td colspan="3" class="text-end">Discount</td><td class="text-end text-nowrap">−{{ inv.discountAmount | money: inv.currency }}</td></tr>
+                <tr class="fw-bold"><td colspan="3" class="text-end">Total Amount</td><td class="text-end text-nowrap">{{ inv.totalAmount | money: inv.currency }}</td></tr>
+                <tr class="text-success"><td colspan="3" class="text-end">Amount Paid</td><td class="text-end text-nowrap">{{ inv.amountPaid | money: inv.currency }}</td></tr>
+                <tr class="fw-semibold" [class.text-danger]="inv.amountDue > 0"><td colspan="3" class="text-end">Amount Due</td><td class="text-end text-nowrap">{{ inv.amountDue | money: inv.currency }}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+          @if (inv.notes) {
+            <div class="small fw-semibold text-muted">Notes</div>
+            <p style="white-space: pre-line">{{ inv.notes }}</p>
+          }
+          @if (inv.paymentTerms) {
+            <div class="small fw-semibold text-muted">Payment Terms</div>
+            <p class="mb-0">{{ termsLabel(inv.paymentTerms) }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-clock-history me-1"></i>Payment History</div>
+        @if (inv.payments?.length) {
+          <div class="table-responsive">
+            <table class="table table-sm mb-0 align-middle">
+              <thead><tr><th>Payment #</th><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+              <tbody>
+                @for (p of inv.payments ?? []; track p.id) {
+                  <tr>
+                    <td class="text-nowrap">{{ p.paymentNumber ?? '—' }}</td>
+                    <td class="text-nowrap">{{ p.paymentDate | date: 'mediumDate' }}</td>
+                    <td>{{ methodLabel(p.paymentMethod) }}</td>
+                    <td>{{ p.referenceNumber ?? '—' }}</td>
+                    <td class="text-end text-nowrap">{{ p.amount | money: p.currency || inv.currency }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="card-body text-muted small">No payments recorded yet.</div>
+        }
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-wallet2 me-1"></i>Balance</div>
+        <div class="card-body text-center">
+          <div class="small text-muted">Amount Due</div>
+          <div class="fs-4 fw-bold" [class.text-danger]="inv.amountDue > 0" [class.text-success]="inv.amountDue <= 0">{{ inv.amountDue | money: inv.currency }}</div>
+          @if (canPay()) {
+            <a [routerLink]="['/finance/invoices', inv.id, 'payment']" class="btn btn-sm btn-outline-success mt-2"><i class="bi bi-box-arrow-up-right me-1"></i>Payment page</a>
+          }
+        </div>
+      </div>
+      <app-finance-related-records title="Related Trip / Order" [trip]="inv.trip" [order]="inv.order" />
+      <div class="card mb-3">
+        <div class="card-body small">
+          <div><span class="text-muted">Currency:</span> {{ inv.currency }}{{ inv.currency !== 'TZS' ? ' (rate ' + inv.exchangeRate + ')' : '' }}</div>
+          <div><span class="text-muted">Created:</span> {{ inv.createdAt | date: 'medium' }}{{ inv.createdBy ? ' by ' + inv.createdBy : '' }}</div>
+          <div><span class="text-muted">Last updated:</span> {{ inv.updatedAt | date: 'medium' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <app-modal [open]="showPayment()" [title]="'Record Payment — ' + inv.invoiceNumber" (closed)="showPayment.set(false)">
+    @if (showPayment()) {
+      <app-finance-payment-form [amountDue]="inv.amountDue" [currency]="inv.currency" [methods]="paymentMethods" [saving]="saving()"
+        [serverErrors]="paymentErrors()" [showCancel]="true" (submitted)="recordPayment($event)" (cancelled)="showPayment.set(false)" />
+    }
+  </app-modal>
+}

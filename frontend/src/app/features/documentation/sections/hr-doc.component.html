@@ -1,0 +1,21 @@
+<h2>Human Resources</h2>
+<p class="lead">Manage employees, attendance from biometric devices and payroll.</p>
+
+<h3>Employees</h3>
+<p><a routerLink="/hr/employees">HR → Employees</a> holds each employee's record:</p>
+<ul>
+  <li>employee number, first and last name, email and phone</li>
+  <li>department, position and hire date</li>
+  <li>basic salary, hourly rate, bank account number and tax ID</li>
+  <li>biometric enrolment for the attendance devices, and whether the employee is active</li>
+</ul>
+<p>Employees who drive can be linked to a driver record in Fleet.</p>
+
+<h3>Attendance</h3>
+<p><a routerLink="/hr/attendance">HR → Attendance</a> shows check-in and check-out times, hours worked and overtime per day. Records come from the ZKTeco devices or are entered by hand. The status of a day is <em>Present</em>, <em>Absent</em>, <em>Late</em>, <em>Early departure</em>, <em>Half day</em> or <em>Overtime</em>.</p>
+
+<h3>ZKTeco Devices</h3>
+<p>Biometric terminals are registered in <a routerLink="/hr/zkteco">HR → ZKTeco Devices</a> with a name, device ID, serial number, IP address, port (normally 4370) and location. Devices can be switched on or off and synchronised to bring in new attendance records.</p>
+
+<h3>Payroll</h3>
+<p><a routerLink="/hr/payroll">HR → Payroll</a> calculates pay from salaries, allowances and deductions and produces payslips.</p>

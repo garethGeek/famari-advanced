@@ -1,0 +1,122 @@
+<app-page-header
+  title="Maintenance Record Details"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Records', link: '/workshop/maintenance' }, { label: 'Details' }]"
+>
+  <a routerLink="/workshop/maintenance" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Maintenance</a>
+  @if (record()) {
+    <a [routerLink]="['/workshop/maintenance', record()!.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit Record</a>
+  }
+</app-page-header>
+
+@if (record(); as r) {
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-wrench me-2"></i>Maintenance Record Details</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <dl class="row mb-0 detail-list">
+                <dt class="col-sm-5">Service Date</dt>
+                <dd class="col-sm-7">{{ r.serviceDate | date: 'mediumDate' }}</dd>
+                <dt class="col-sm-5">Type</dt>
+                <dd class="col-sm-7"><span class="badge text-bg-info">{{ r.typeDisplay }}</span></dd>
+                <dt class="col-sm-5">Cost</dt>
+                <dd class="col-sm-7"><span class="fs-5 fw-semibold text-success">{{ r.cost | money }}</span></dd>
+                <dt class="col-sm-5">Vehicle</dt>
+                <dd class="col-sm-7">
+                  <div class="fw-semibold">{{ r.vehicleMake }} {{ r.vehicleModel }}</div>
+                  <small class="text-muted">{{ r.vehicleRegistrationNumber }}</small>
+                </dd>
+              </dl>
+            </div>
+            <div class="col-md-6">
+              <dl class="row mb-0 detail-list">
+                <dt class="col-sm-5">Service Provider</dt>
+                <dd class="col-sm-7">{{ r.serviceProvider || 'In-house' }}</dd>
+                <dt class="col-sm-5">Mileage</dt>
+                <dd class="col-sm-7">{{ r.mileage !== null ? (r.mileage | number) + ' km' : 'N/A' }}</dd>
+                <dt class="col-sm-5">Next Service</dt>
+                <dd class="col-sm-7">
+                  @if (r.nextServiceDate) {
+                    <div>{{ r.nextServiceDate | date: 'mediumDate' }}</div>
+                    <app-next-service-badge [overdue]="r.overdue" [days]="r.daysUntilService" [long]="true" />
+                  } @else {
+                    <span class="text-muted">Not scheduled</span>
+                  }
+                </dd>
+                <dt class="col-sm-5">Created</dt>
+                <dd class="col-sm-7">{{ r.createdAt | date: 'medium' }}</dd>
+                <dt class="col-sm-5">Last Updated</dt>
+                <dd class="col-sm-7">{{ r.updatedAt | date: 'medium' }}</dd>
+              </dl>
+            </div>
+          </div>
+          <hr />
+          <h3 class="h6">Description</h3>
+          <div class="border rounded p-3 bg-light" style="white-space: pre-line">{{ r.description }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-truck me-2"></i>Vehicle Information</div>
+        <div class="card-body">
+          <div class="text-center mb-3">
+            <i class="bi bi-truck fs-1 text-muted"></i>
+            <h4 class="h5 mb-0">{{ r.vehicleMake }} {{ r.vehicleModel }}</h4>
+            <p class="text-muted mb-0">{{ r.vehicleRegistrationNumber }}</p>
+          </div>
+          <dl class="row mb-0 detail-list">
+            <dt class="col-6">Year</dt>
+            <dd class="col-6">{{ r.vehicleYear ?? 'N/A' }}</dd>
+            <dt class="col-6">Type</dt>
+            <dd class="col-6">{{ r.vehicleType | humanize }}</dd>
+            <dt class="col-6">Status</dt>
+            <dd class="col-6"><app-status-badge [status]="r.vehicleStatus" /></dd>
+            <dt class="col-6">Current Mileage</dt>
+            <dd class="col-6">{{ (r.vehicleCurrentMileage ?? 0) | number: '1.0-0' }} km</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+        <div class="card-body d-grid gap-2">
+          <div class="row g-2">
+            <div class="col-6 d-grid">
+              <a [routerLink]="['/workshop/maintenance', r.id, 'edit']" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+            </div>
+            <div class="col-6 d-grid">
+              <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+            </div>
+          </div>
+          <a routerLink="/workshop/maintenance/new" class="btn btn-outline-success"><i class="bi bi-plus-lg me-1"></i>Add New Record</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><i class="bi bi-clock-history me-2"></i>Maintenance History</div>
+        <div class="card-body">
+          <p class="text-muted small">Recent maintenance for this vehicle</p>
+          @for (h of history(); track h.id) {
+            <a [routerLink]="['/workshop/maintenance', h.id]" class="d-flex justify-content-between text-decoration-none border-bottom py-2">
+              <span>
+                <span class="d-block">{{ h.typeDisplay }}</span>
+                <small class="text-muted">{{ h.serviceDate | date: 'mediumDate' }}</small>
+              </span>
+              <span class="text-nowrap small">{{ h.cost | money }}</span>
+            </a>
+          } @empty {
+            <p class="text-muted mb-0 small">No other maintenance records for this vehicle.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+} @else if (loadFailed()) {
+  <div class="alert alert-danger">The maintenance record could not be loaded.</div>
+} @else {
+  <app-loading />
+}

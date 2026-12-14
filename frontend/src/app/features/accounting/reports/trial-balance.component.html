@@ -1,0 +1,136 @@
+<app-page-header title="Trial Balance" [breadcrumbs]="[{ label: 'Accounting', link: '/accounting' }, { label: 'Reports' }, { label: 'Trial Balance' }]">
+  <div class="no-print d-flex gap-2">
+    <button type="button" class="btn btn-outline-success" (click)="exportCsv()" [disabled]="!report()"><i class="bi bi-filetype-csv me-1"></i>Export CSV</button>
+    <button type="button" class="btn btn-outline-secondary" (click)="print()" [disabled]="!report()"><i class="bi bi-printer me-1"></i>Print</button>
+  </div>
+</app-page-header>
+
+<div class="card mb-3 no-print">
+  <div class="card-header fw-semibold">Filter Options</div>
+  <div class="card-body">
+    <form [formGroup]="filters" (ngSubmit)="load()" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label" for="asOfDate">As of Date</label>
+        <input id="asOfDate" type="date" class="form-control" formControlName="asOfDate" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="accountType">Account Type</label>
+        <select id="accountType" class="form-select" formControlName="accountType">
+          <option value="">All Account Types</option>
+          @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+        </select>
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Apply Filter</button>
+        <button type="button" class="btn btn-outline-secondary" (click)="reset()">Reset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@if (loading() && !report()) {
+  <app-loading />
+} @else if (report(); as r) {
+  <div class="card mb-3">
+    <div class="card-header fw-semibold">Trial Balance as of {{ r.asOfDate | date: 'MMMM d, y' }}
+      @if (r.accountType) { <span class="text-body-secondary">({{ typeLabel(r.accountType) }})</span> }
+    </div>
+    @if (!r.rows.length) {
+      <app-empty-state message="No accounts with balances for these filters." icon="calculator" />
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Account Code</th>
+              <th>Account Name</th>
+              <th>Account Type</th>
+              <th class="text-end">Debit Balance</th>
+              <th class="text-end">Credit Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of r.rows; track row.accountId) {
+              <tr>
+                <td class="fw-semibold">{{ row.accountCode }}</td>
+                <td>{{ row.accountName }}</td>
+                <td><span class="badge" [class]="'text-bg-' + typeColors[row.accountType]">{{ typeLabel(row.accountType) }}</span></td>
+                <td class="text-end text-nowrap">{{ row.debit > 0 ? (row.debit | money: '') : '-' }}</td>
+                <td class="text-end text-nowrap">{{ row.credit > 0 ? (row.credit | money: '') : '-' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot class="fw-bold">
+            <tr class="table-light">
+              <td colspan="3" class="text-end">TOTALS</td>
+              <td class="text-end text-nowrap">{{ r.totalDebits | money }}</td>
+              <td class="text-end text-nowrap">{{ r.totalCredits | money }}</td>
+            </tr>
+            <tr [class]="r.balanced ? 'table-success' : 'table-danger'">
+              <td colspan="3">
+                @if (r.balanced) {
+                  <i class="bi bi-check-circle me-1"></i>TRIAL BALANCE IS BALANCED
+                } @else {
+                  <i class="bi bi-exclamation-triangle me-1"></i>TRIAL BALANCE IS OUT OF BALANCE
+                  <span class="fw-normal ms-2">Difference: {{ (r.difference < 0 ? -r.difference : r.difference) | money }}</span>
+                }
+              </td>
+              <td colspan="2" class="text-end">
+                {{ r.balanced ? 'Balanced' : r.totalDebits > r.totalCredits ? 'Credits Short' : 'Debits Short' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header fw-semibold">Account Type Summary</div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead>
+              <tr><th>Account Type</th><th class="text-end">Total Balance</th><th class="text-end">Count</th></tr>
+            </thead>
+            <tbody>
+              @for (s of r.accountTypeSummary; track s.accountType) {
+                <tr>
+                  <td><span class="badge" [class]="'text-bg-' + typeColors[s.accountType]">{{ typeLabel(s.accountType) }}</span></td>
+                  <td class="text-end text-nowrap">{{ s.total | money }}</td>
+                  <td class="text-end">{{ s.count }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header fw-semibold">Balance Sheet Check</div>
+        <div class="card-body">
+          <p class="text-body-secondary mb-2">Assets = Liabilities + Equity + Net Income (revenue - expenses)</p>
+          <dl class="row mb-2">
+            <dt class="col-7">Assets:</dt><dd class="col-5 text-end">{{ r.balanceCheck.totalAssets | money }}</dd>
+            <dt class="col-7">Liabilities:</dt><dd class="col-5 text-end">{{ r.balanceCheck.totalLiabilities | money }}</dd>
+            <dt class="col-7">Equity:</dt><dd class="col-5 text-end">{{ r.balanceCheck.totalEquity | money }}</dd>
+            <dt class="col-7">Net Income:</dt><dd class="col-5 text-end">{{ r.balanceCheck.netIncome | money }}</dd>
+            <dt class="col-7">Liabilities + Equity + Net Income:</dt><dd class="col-5 text-end fw-semibold">{{ r.balanceCheck.liabilitiesAndEquity | money }}</dd>
+          </dl>
+          @if (r.balanceCheck.balanced) {
+            <div class="alert alert-success mb-0 py-2"><i class="bi bi-check-circle me-1"></i>Balance Sheet Equation is Balanced!</div>
+          } @else {
+            <div class="alert alert-danger mb-0 py-2">
+              <i class="bi bi-exclamation-triangle me-1"></i>Balance Sheet is Out of Balance!
+              Difference: {{ (r.balanceCheck.difference < 0 ? -r.balanceCheck.difference : r.balanceCheck.difference) | money }}
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+} @else {
+  <app-empty-state message="The trial balance could not be loaded." icon="exclamation-triangle" />
+}

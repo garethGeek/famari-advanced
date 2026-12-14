@@ -1,0 +1,85 @@
+<app-page-header title="Fuel Stations" [breadcrumbs]="[{ label: 'Fuel' }, { label: 'Fuel Stations' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Fuel Station</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Stations" [value]="summary()?.totalStations ?? 0" icon="fuel-pump" color="primary" note="Active stations" /></div>
+  <div class="col"><app-stat-card label="Avg Diesel Price" [value]="summary()?.averageDieselPrice | money" icon="droplet-half" color="info" note="Per liter" /></div>
+  <div class="col"><app-stat-card label="Avg Petrol Price" [value]="summary()?.averagePetrolPrice | money" icon="droplet" color="warning" note="Per liter" /></div>
+  <div class="col"><app-stat-card label="Brands" [value]="summary()?.brands ?? 0" icon="tags" color="success" note="Different brands" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input type="search" class="form-control" placeholder="Search name, brand, address or city"
+          (input)="list.search($any($event.target).value)" aria-label="Search fuel stations" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No fuel stations found. Start by adding your first fuel station." icon="fuel-pump">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Fuel Station</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('name')">Name</th>
+            <th class="sortable" (click)="list.sort('brand')">Brand</th>
+            <th class="sortable" (click)="list.sort('city')">Location</th>
+            <th class="sortable text-end" (click)="list.sort('currentDieselPrice')">Diesel Price</th>
+            <th class="sortable text-end" (click)="list.sort('currentPetrolPrice')">Petrol Price</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list.items(); track s.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ s.name }}</div>
+                @if (s.services.length) {
+                  <div class="small text-muted">
+                    @for (svc of s.services; track svc; let last = $last) {
+                      {{ serviceLabel(svc) }}{{ last ? '' : ', ' }}
+                    }
+                  </div>
+                }
+              </td>
+              <td>
+                @if (s.brand) {
+                  <span class="badge text-bg-info">{{ s.brand }}</span>
+                } @else {
+                  <span class="text-muted">N/A</span>
+                }
+              </td>
+              <td>
+                {{ s.city }}{{ s.state ? ', ' + s.state : '' }}
+                <div class="small text-muted">{{ s.address }}</div>
+              </td>
+              <td class="text-end text-nowrap">{{ s.currentDieselPrice !== null ? (s.currentDieselPrice | money) : 'N/A' }}</td>
+              <td class="text-end text-nowrap">{{ s.currentPetrolPrice !== null ? (s.currentPetrolPrice | money) : 'N/A' }}</td>
+              <td class="text-nowrap">{{ s.phone ?? 'N/A' }}</td>
+              <td>
+                <span class="badge" [class]="s.active ? 'badge text-bg-success' : 'badge text-bg-secondary'">{{ s.active ? 'Active' : 'Inactive' }}</span>
+              </td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(s)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

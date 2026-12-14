@@ -1,0 +1,324 @@
+<app-page-header
+  [title]="'Maintenance Request #' + id()"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Requests', link: '/workshop/requests' }, { label: '#' + id() }]"
+>
+  @if (request()) {
+    <span class="align-self-center"><app-status-badge [status]="request()!.status" /></span>
+  }
+  <a routerLink="/workshop/requests" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Requests</a>
+</app-page-header>
+
+@if (request(); as r) {
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <!-- Details -->
+      <div class="card mb-3">
+        <div class="card-header">{{ r.title }}</div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <h3 class="h6 fw-bold">Vehicle Information</h3>
+              <dl class="row mb-3 detail-list">
+                <dt class="col-sm-5">Registration Number</dt>
+                <dd class="col-sm-7">{{ r.vehicleRegistrationNumber }}</dd>
+                <dt class="col-sm-5">Make/Model</dt>
+                <dd class="col-sm-7">{{ r.vehicleMake }} {{ r.vehicleModel }}</dd>
+                <dt class="col-sm-5">Year</dt>
+                <dd class="col-sm-7">{{ r.vehicleYear ?? 'N/A' }}</dd>
+                <dt class="col-sm-5">VIN / Chassis</dt>
+                <dd class="col-sm-7">{{ r.vehicleChassisNumber || 'N/A' }}</dd>
+              </dl>
+            </div>
+            <div class="col-md-6">
+              <h3 class="h6 fw-bold">Request Information</h3>
+              <dl class="row mb-3 detail-list">
+                <dt class="col-sm-5">Requested By</dt>
+                <dd class="col-sm-7">{{ r.requestedBy }}</dd>
+                <dt class="col-sm-5">Priority</dt>
+                <dd class="col-sm-7"><app-priority-badge [priority]="r.priority" /></dd>
+                <dt class="col-sm-5">Type</dt>
+                <dd class="col-sm-7">{{ r.maintenanceType | humanize }}</dd>
+                <dt class="col-sm-5">Created</dt>
+                <dd class="col-sm-7">{{ (r.requestedDate ?? r.createdAt) | date: 'MMM d, y HH:mm' }}</dd>
+                <dt class="col-sm-5">Scheduled</dt>
+                <dd class="col-sm-7">{{ r.scheduledDate ? (r.scheduledDate | date: 'mediumDate') : 'Not scheduled' }}</dd>
+                <dt class="col-sm-5">Assigned To</dt>
+                <dd class="col-sm-7">
+                  @if (r.assignedToName) {
+                    {{ r.assignedToName }}
+                    @if (r.assignedToPhone) {
+                      <small class="text-muted d-block">{{ r.assignedToPhone }}</small>
+                    }
+                  } @else {
+                    <span class="text-muted">Not assigned</span>
+                  }
+                </dd>
+                @if (r.estimatedHours !== null) {
+                  <dt class="col-sm-5">Estimated Hours</dt>
+                  <dd class="col-sm-7">{{ r.estimatedHours | number: '1.0-2' }}</dd>
+                }
+              </dl>
+            </div>
+          </div>
+          <h3 class="h6 fw-bold">Problem Description</h3>
+          <p style="white-space: pre-line">{{ r.description }}</p>
+          @if (r.notes) {
+            <h3 class="h6 fw-bold">Additional Notes</h3>
+            <p style="white-space: pre-line">{{ r.notes }}</p>
+          }
+          @if (r.initialDiagnosis && !r.canUpdateDiagnosis) {
+            <h3 class="h6 fw-bold">Diagnosis &amp; Findings</h3>
+            <p style="white-space: pre-line">{{ r.initialDiagnosis }}</p>
+          }
+          @if (r.finalReport) {
+            <h3 class="h6 fw-bold">Completion Notes</h3>
+            <p style="white-space: pre-line">{{ r.finalReport }}</p>
+          }
+          <div class="row g-2 small">
+            @if (r.estimatedCost !== null) {
+              <div class="col-auto"><span class="text-muted">Estimated cost:</span> <strong>{{ r.estimatedCost | money }}</strong></div>
+            }
+            @if (r.actualCost !== null) {
+              <div class="col-auto"><span class="text-muted">Final cost:</span> <strong>{{ r.actualCost | money }}</strong></div>
+            }
+            @if (r.actualHours !== null) {
+              <div class="col-auto"><span class="text-muted">Actual hours:</span> <strong>{{ r.actualHours | number: '1.0-2' }}</strong></div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Assign technician -->
+      @if (r.canAssignTechnician) {
+        <form class="card mb-3" [formGroup]="assignForm" (ngSubmit)="assign()" novalidate>
+          <div class="card-header">Assign Technician</div>
+          <div class="card-body">
+            <div class="row g-2 align-items-start">
+              <div class="col-md-8">
+                <label class="form-label required visually-hidden" for="rq-technician">Technician</label>
+                <select id="rq-technician" class="form-select" formControlName="technicianId">
+                  <option [ngValue]="null">Select Technician</option>
+                  @for (t of technicians(); track t.id) {
+                    <option [ngValue]="t.id">{{ t.name }}{{ t.code ? ' - ' + t.code : '' }}</option>
+                  }
+                </select>
+                <app-field-error [control]="assignForm.controls.technicianId" label="Technician" [server]="serverErrors()['technicianId']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4 d-grid">
+                <button type="submit" class="btn btn-primary" [disabled]="busy() === 'assign'">
+                  @if (busy() === 'assign') {
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                  }
+                  <i class="bi bi-person-check me-1"></i>{{ r.assignedToId ? 'Reassign' : 'Assign' }} Technician
+                </button>
+              </div>
+            </div>
+            <div class="form-text">The technician receives an SMS with the request details.</div>
+          </div>
+        </form>
+      }
+
+      <!-- Diagnosis -->
+      @if (r.canUpdateDiagnosis) {
+        <form class="card mb-3" [formGroup]="diagnosisForm" (ngSubmit)="saveDiagnosis()" novalidate>
+          <div class="card-header">Technician Diagnosis</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label required" for="rq-diagnosis">Diagnosis &amp; Findings</label>
+              <textarea id="rq-diagnosis" rows="4" class="form-control" formControlName="diagnosis" placeholder="Enter your diagnosis and findings..."></textarea>
+              <app-field-error [control]="diagnosisForm.controls.diagnosis" label="Diagnosis" [server]="serverErrors()['diagnosis']" [tick]="tick()" />
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="rq-est-cost">Estimated Cost</label>
+                <input id="rq-est-cost" type="number" step="0.01" min="0" class="form-control" formControlName="estimatedCost" placeholder="0.00" />
+                <app-field-error [control]="diagnosisForm.controls.estimatedCost" label="Estimated cost" [server]="serverErrors()['estimatedCost']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="rq-hours">Actual Hours</label>
+                <input id="rq-hours" type="number" step="0.5" min="0" class="form-control" formControlName="actualHours" placeholder="0.0" />
+                <app-field-error [control]="diagnosisForm.controls.actualHours" label="Actual hours" [server]="serverErrors()['actualHours']" [tick]="tick()" />
+              </div>
+            </div>
+          </div>
+          <div class="card-footer bg-white text-end">
+            <button type="submit" class="btn btn-success" [disabled]="busy() === 'diagnosis'">
+              @if (busy() === 'diagnosis') {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
+              <i class="bi bi-save me-1"></i>Update Diagnosis
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- Spare parts -->
+      @if (r.status !== 'PENDING') {
+        <div class="card mb-3">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Spare Parts</span>
+            @if (r.canRequestParts) {
+              <button type="button" class="btn btn-sm btn-primary" (click)="partsModalOpen.set(true)"><i class="bi bi-plus-lg me-1"></i>Request Parts</button>
+            }
+          </div>
+          @if (r.sparePartRequests?.length) {
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Part Name</th>
+                    <th class="text-end">Quantity</th>
+                    <th class="text-end">In Stock</th>
+                    <th class="text-end">Unit Cost</th>
+                    <th class="text-end">Total Cost</th>
+                    <th>Status</th>
+                    <th class="table-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of r.sparePartRequests; track p.id) {
+                    <tr>
+                      <td>
+                        <div>{{ p.sparePartName }}</div>
+                        <small class="text-muted">{{ p.partNumber }}</small>
+                        @if (p.approvalNotes) {
+                          <small class="d-block text-muted fst-italic">{{ p.approvalNotes }}</small>
+                        }
+                      </td>
+                      <td class="text-end">
+                        {{ p.quantityRequested }}
+                        @if (p.quantityApproved !== null && p.quantityApproved !== p.quantityRequested) {
+                          <small class="d-block text-muted">{{ p.quantityApproved }} approved</small>
+                        }
+                      </td>
+                      <td class="text-end">{{ p.stockQuantity ?? '-' }}</td>
+                      <td class="text-end text-nowrap">{{ p.unitCost | money }}</td>
+                      <td class="text-end text-nowrap">{{ p.estimatedCost | money }}</td>
+                      <td>
+                        <app-status-badge [status]="p.status" />
+                        @if (p.approvedByName) {
+                          <small class="d-block text-muted">{{ p.approvedByName }}</small>
+                        }
+                      </td>
+                      <td class="table-actions text-nowrap">
+                        @if (p.canDecide) {
+                          <button type="button" class="btn btn-sm btn-success me-1" title="Approve" [disabled]="busy() === 'part-' + p.id" (click)="approvePart(p)"><i class="bi bi-check-lg"></i></button>
+                          <button type="button" class="btn btn-sm btn-danger" title="Reject" [disabled]="busy() === 'part-' + p.id" (click)="rejectPart(p)"><i class="bi bi-x-lg"></i></button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colspan="4" class="text-end">Total</th>
+                    <th class="text-end text-nowrap">{{ partsTotal() | money }}</th>
+                    <th colspan="2"></th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          } @else {
+            <div class="card-body"><p class="text-muted mb-0">No spare parts requested yet.</p></div>
+          }
+        </div>
+      }
+
+      <!-- Complete work -->
+      @if (r.canComplete) {
+        <form class="card mb-3" [formGroup]="completeForm" (ngSubmit)="complete()" novalidate>
+          <div class="card-header">Complete Work</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label required" for="rq-completion-notes">Completion Notes</label>
+              <textarea id="rq-completion-notes" rows="3" class="form-control" formControlName="completionNotes" placeholder="Describe work completed..."></textarea>
+              <app-field-error [control]="completeForm.controls.completionNotes" label="Completion notes" [server]="serverErrors()['completionNotes']" [tick]="tick()" />
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label required" for="rq-final-cost">Final Cost</label>
+                <input id="rq-final-cost" type="number" step="0.01" min="0" class="form-control" formControlName="finalCost" placeholder="0.00" />
+                <app-field-error [control]="completeForm.controls.finalCost" label="Final cost" [server]="serverErrors()['finalCost']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label required" for="rq-completion-date">Completion Date</label>
+                <input id="rq-completion-date" type="date" class="form-control" formControlName="completionDate" [max]="today" />
+                <app-field-error [control]="completeForm.controls.completionDate" label="Completion date" [server]="serverErrors()['completionDate']" [tick]="tick()" />
+              </div>
+            </div>
+          </div>
+          <div class="card-footer bg-white text-end">
+            <button type="submit" class="btn btn-success" [disabled]="busy() === 'complete'">
+              @if (busy() === 'complete') {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
+              <i class="bi bi-check2-circle me-1"></i>Mark as Complete
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+
+    <div class="col-xl-4">
+      <!-- Related purchase orders -->
+      @if (r.purchaseOrders?.length) {
+        <div class="card mb-3">
+          <div class="card-header"><i class="bi bi-receipt me-2"></i>Purchase Orders</div>
+          <ul class="list-group list-group-flush">
+            @for (po of r.purchaseOrders; track po.id) {
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>
+                  <a [routerLink]="['/workshop/purchase-orders', po.id]">{{ po.poNumber }}</a>
+                  <small class="d-block text-muted">{{ po.createdAt | date: 'mediumDate' }} · {{ po.totalAmount | money }}</small>
+                </span>
+                <app-status-badge [status]="po.status" />
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- Timeline -->
+      @if (r.status !== 'PENDING') {
+        <div class="card">
+          <div class="card-header"><i class="bi bi-clock-history me-2"></i>Activity Timeline</div>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <div class="fw-semibold"><i class="bi bi-plus-circle text-primary me-1"></i>Request Created</div>
+              <small class="text-muted">{{ (r.requestedDate ?? r.createdAt) | date: 'MMM d, y HH:mm' }}</small>
+            </li>
+            @if (r.assignedToName) {
+              <li class="list-group-item">
+                <div class="fw-semibold"><i class="bi bi-person-check text-info me-1"></i>Technician Assigned</div>
+                <small class="text-muted">{{ r.assignedToName }} assigned</small>
+              </li>
+            }
+            @if (r.startedDate) {
+              <li class="list-group-item">
+                <div class="fw-semibold"><i class="bi bi-search text-warning me-1"></i>Diagnosis Recorded, Work Started</div>
+                <small class="text-muted">{{ r.startedDate | date: 'MMM d, y HH:mm' }}</small>
+              </li>
+            }
+            @if (r.status === 'COMPLETED') {
+              <li class="list-group-item">
+                <div class="fw-semibold"><i class="bi bi-check-circle text-success me-1"></i>Work Completed</div>
+                @if (r.completedDate) {
+                  <small class="text-muted d-block">{{ r.completedDate | date: 'mediumDate' }}</small>
+                }
+                @if (r.finalReport) {
+                  <small class="d-block">{{ r.finalReport }}</small>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </div>
+
+  <app-request-parts-modal [open]="partsModalOpen()" [requestId]="r.id" (closed)="partsModalOpen.set(false)" (saved)="partsRequested($event)" />
+} @else if (loadFailed()) {
+  <div class="alert alert-danger">The maintenance request could not be loaded.</div>
+} @else {
+  <app-loading />
+}

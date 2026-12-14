@@ -1,0 +1,132 @@
+<app-page-header title="Income Details" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Income', link: '/finance/income' }, { label: income()?.incomeNumber ?? 'Details' }]">
+  <a routerLink="/finance/income" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  @if (income(); as i) {
+    <a [routerLink]="['/finance/income', i.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (income(); as i) {
+  @switch (i.paymentStatus) {
+    @case ('RECEIVED') {
+      <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i>This income has been fully received.</div>
+    }
+    @case ('CANCELLED') {
+      <div class="alert alert-secondary"><i class="bi bi-x-circle me-1"></i>This income record has been cancelled.</div>
+    }
+    @default {
+      @if (i.overdue) {
+        <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-1"></i>This income is overdue (due {{ i.dueDate | date: 'mediumDate' }}). Amount due: {{ i.amountDue | money: i.currency }}.</div>
+      } @else if (i.paymentStatus === 'PARTIAL') {
+        <div class="alert alert-warning"><i class="bi bi-hourglass-split me-1"></i>Partially received. Outstanding: {{ i.amountDue | money: i.currency }}.</div>
+      } @else {
+        <div class="alert alert-info"><i class="bi bi-clock me-1"></i>Payment pending{{ i.dueDate ? ' — due ' + (i.dueDate | date: 'mediumDate') : '' }}.</div>
+      }
+    }
+  }
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span class="fw-semibold"><i class="bi bi-info-circle me-1"></i>{{ i.incomeNumber }}</span>
+          <app-status-badge [status]="i.paymentStatus" />
+        </div>
+        <div class="card-body">
+          <h2 class="h5">{{ i.title }}</h2>
+          @if (i.description) { <p class="text-muted">{{ i.description }}</p> }
+          <dl class="row mb-0 small">
+            <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ categoryLabel(i.category) }}</dd>
+            <dt class="col-sm-4">Income Type</dt><dd class="col-sm-8">{{ i.incomeType | humanize }}</dd>
+            <dt class="col-sm-4">Income Date</dt><dd class="col-sm-8">{{ i.incomeDate | date: 'mediumDate' }}</dd>
+            <dt class="col-sm-4">Due Date</dt><dd class="col-sm-8">{{ i.dueDate ? (i.dueDate | date: 'mediumDate') : 'N/A' }}</dd>
+            <dt class="col-sm-4">Invoice Number</dt><dd class="col-sm-8">{{ i.invoiceNumber ?? 'N/A' }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-calculator me-1"></i>Financial Details</div>
+        <div class="card-body">
+          <div class="row g-3 text-center">
+            <div class="col-6 col-md-3"><div class="small text-muted">Gross</div><div class="fw-semibold">{{ i.grossAmount | money: i.currency }}</div></div>
+            <div class="col-6 col-md-3"><div class="small text-muted">Tax</div><div class="fw-semibold">{{ i.taxAmount | money: i.currency }}</div></div>
+            <div class="col-6 col-md-3"><div class="small text-muted">Discount</div><div class="fw-semibold">−{{ i.discountAmount | money: i.currency }}</div></div>
+            <div class="col-6 col-md-3"><div class="small text-muted">Net Amount</div><div class="fw-bold text-primary">{{ i.netAmount | money: i.currency }}</div></div>
+          </div>
+          <hr />
+          <div class="row g-3 text-center">
+            <div class="col-6"><div class="small text-muted">Received</div><div class="fw-semibold text-success">{{ i.amountReceived | money: i.currency }}</div></div>
+            <div class="col-6"><div class="small text-muted">Amount Due</div><div class="fw-semibold" [class.text-danger]="i.amountDue > 0">{{ i.amountDue | money: i.currency }}</div></div>
+          </div>
+          <div class="progress mt-3" role="progressbar" [attr.aria-valuenow]="paidPercent()" aria-valuemin="0" aria-valuemax="100" style="height: 8px">
+            <div class="progress-bar bg-success" [style.width.%]="paidPercent()"></div>
+          </div>
+          @if (i.currency !== 'TZS') {
+            <div class="small text-muted mt-2">Exchange rate: 1 {{ i.currency }} = {{ i.exchangeRate }} TZS</div>
+          }
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-credit-card me-1"></i>Payment Information</div>
+        <div class="card-body">
+          <dl class="row mb-0 small">
+            <dt class="col-sm-4">Payment Method</dt><dd class="col-sm-8">{{ methodLabel(i.paymentMethod) || 'N/A' }}</dd>
+            <dt class="col-sm-4">Reference Number</dt><dd class="col-sm-8">{{ i.referenceNumber ?? 'N/A' }}</dd>
+            <dt class="col-sm-4">Currency</dt><dd class="col-sm-8">{{ i.currency }}</dd>
+          </dl>
+        </div>
+      </div>
+
+      @if (i.notes) {
+        <div class="card mb-3">
+          <div class="card-header fw-semibold"><i class="bi bi-journal-text me-1"></i>Notes</div>
+          <div class="card-body" style="white-space: pre-line">{{ i.notes }}</div>
+        </div>
+      }
+    </div>
+
+    <div class="col-lg-4">
+      @if (canPay()) {
+        <div class="card mb-3 border-success">
+          <div class="card-header fw-semibold text-success"><i class="bi bi-cash-coin me-1"></i>Record Payment</div>
+          <div class="card-body">
+            <app-finance-payment-form [amountDue]="i.amountDue" [currency]="i.currency" [methods]="paymentMethods"
+              [saving]="paying()" [serverErrors]="paymentErrors()" (submitted)="recordPayment($event)" />
+          </div>
+        </div>
+      }
+
+      <app-finance-related-records [customer]="i.customer" [trip]="i.trip" [order]="i.order" />
+
+      @if (i.isRecurring) {
+        <div class="card mb-3">
+          <div class="card-header fw-semibold"><i class="bi bi-arrow-repeat me-1"></i>Recurring Income</div>
+          <div class="card-body small">
+            <dl class="row mb-2">
+              <dt class="col-6">Frequency</dt><dd class="col-6">{{ frequencyLabel(i.frequency) || 'N/A' }}</dd>
+              <dt class="col-6">Next Occurrence</dt><dd class="col-6">{{ i.nextOccurrence ? (i.nextOccurrence | date: 'mediumDate') : 'None scheduled' }}</dd>
+            </dl>
+            @if (i.nextOccurrence) {
+              <button type="button" class="btn btn-outline-primary btn-sm w-100" [disabled]="working()" (click)="createNextOccurrence()">
+                @if (working()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+                <i class="bi bi-plus-circle me-1"></i>Create Next Occurrence
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-clock-history me-1"></i>Record History</div>
+        <div class="card-body small">
+          <div><span class="text-muted">Created:</span> {{ i.createdAt | date: 'medium' }}{{ i.createdBy ? ' by ' + i.createdBy : '' }}</div>
+          <div><span class="text-muted">Last updated:</span> {{ i.updatedAt | date: 'medium' }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

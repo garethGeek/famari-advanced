@@ -1,0 +1,124 @@
+<app-page-header
+  [title]="editing() ? 'Edit Item' : 'Add New Item'"
+  [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Items', link: '/inventory/items' }, { label: editing() ? 'Edit' : 'Create' }]"
+/>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">Item Information</div>
+        <div class="card-body">
+          <form [formGroup]="form" id="itemForm" (ngSubmit)="save()" novalidate>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label required" for="i-sku">Item Code</label>
+                <input id="i-sku" class="form-control" formControlName="sku" placeholder="e.g. BP-001" />
+                <app-field-error [control]="form.controls.sku" label="Item code" [server]="serverErrors()['sku']" [tick]="tick()" />
+              </div>
+              <div class="col-md-8">
+                <label class="form-label required" for="i-name">Item Name</label>
+                <input id="i-name" class="form-control" formControlName="name" />
+                <app-field-error [control]="form.controls.name" label="Item name" [server]="serverErrors()['name']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="i-category">Category</label>
+                <input id="i-category" class="form-control" formControlName="category" list="i-category-list" placeholder="e.g. spare_part" />
+                <datalist id="i-category-list">
+                  @for (c of categories(); track c) {
+                    <option [value]="c"></option>
+                  }
+                </datalist>
+                <app-field-error [control]="form.controls.category" label="Category" [server]="serverErrors()['category']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="i-supplier">Supplier</label>
+                <select id="i-supplier" class="form-select" formControlName="supplierId">
+                  <option [ngValue]="null">— None —</option>
+                  @for (s of supplierOptions(); track s.id) {
+                    <option [ngValue]="s.id">{{ s.name }}</option>
+                  }
+                </select>
+                <app-field-error [server]="serverErrors()['supplierId']" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="i-price">Unit Price (TZS)</label>
+                <input id="i-price" type="number" class="form-control" formControlName="unitPrice" step="0.01" min="0" />
+                <app-field-error [control]="form.controls.unitPrice" label="Unit price" [server]="serverErrors()['unitPrice']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="i-uom">Unit of Measure</label>
+                <input id="i-uom" class="form-control" formControlName="unitOfMeasure" placeholder="e.g. pcs, litres" />
+                <app-field-error [control]="form.controls.unitOfMeasure" label="Unit of measure" [server]="serverErrors()['unitOfMeasure']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="i-status">Status</label>
+                <select id="i-status" class="form-select" formControlName="status">
+                  @for (s of statuses; track s.value) {
+                    <option [ngValue]="s.value">{{ s.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="i-qty">Quantity</label>
+                <input id="i-qty" type="number" class="form-control" formControlName="quantityInStock" min="0" step="1" />
+                <div class="form-text">
+                  @if (editing()) {
+                    Changing it records a stock adjustment.
+                  } @else {
+                    Recorded as opening stock.
+                  }
+                </div>
+                <app-field-error [control]="form.controls.quantityInStock" label="Quantity" [server]="serverErrors()['quantityInStock']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="i-min">Minimum Stock Level</label>
+                <input id="i-min" type="number" class="form-control" formControlName="minimumStockLevel" min="0" step="1" />
+                <div class="form-text">At or below this the item is low on stock.</div>
+                <app-field-error [control]="form.controls.minimumStockLevel" label="Minimum stock level" [server]="serverErrors()['minimumStockLevel']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="i-max">Maximum Stock Level</label>
+                <input id="i-max" type="number" class="form-control" formControlName="maximumStockLevel" min="1" step="1" />
+                <app-field-error [control]="form.controls.maximumStockLevel" label="Maximum stock level" [server]="serverErrors()['maximumStockLevel']" [tick]="tick()" />
+                @if (form.errors?.['maxBelowMin'] && (form.controls.maximumStockLevel.touched || tick())) {
+                  <div class="invalid-feedback d-block">Maximum stock level cannot be lower than the minimum.</div>
+                }
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="i-location">Location</label>
+                <input id="i-location" class="form-control" formControlName="location" placeholder="e.g. Warehouse A" />
+                <app-field-error [control]="form.controls.location" label="Location" [server]="serverErrors()['location']" [tick]="tick()" />
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="i-desc">Description</label>
+                <textarea id="i-desc" class="form-control" rows="3" formControlName="description"></textarea>
+                <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="card-footer bg-white d-flex gap-2">
+          <button type="submit" form="itemForm" class="btn btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            {{ editing() ? 'Update Item' : 'Save Item' }}
+          </button>
+          <a [routerLink]="item() ? ['/inventory/items', item()!.id] : ['/inventory/items']" class="btn btn-light">Cancel</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header">Stock changes</div>
+        <div class="card-body small text-muted">
+          <p>Every change to an item's quantity is kept in <a routerLink="/inventory/movements">Stock Movements</a>.</p>
+          <p class="mb-0">For goods received or issued, use <a routerLink="/inventory/movements/new">Record movement</a> instead of editing the quantity here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+}

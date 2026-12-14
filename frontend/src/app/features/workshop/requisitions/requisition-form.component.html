@@ -1,0 +1,148 @@
+<app-page-header
+  [title]="isEdit() ? 'Edit Requisition: ' + (requisition()?.requisitionNumber ?? '') : 'Create Requisition List'"
+  [breadcrumbs]="
+    isEdit()
+      ? [{ label: 'Requisition Lists', link: '/workshop/requisitions' }, { label: requisition()?.requisitionNumber ?? '…', link: ['/workshop/requisitions', id()] }, { label: 'Edit' }]
+      : [{ label: 'Requisition Lists', link: '/workshop/requisitions' }, { label: 'Create' }]
+  "
+/>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold">
+        @if (fixedJobCard(); as jc) {
+          For Job Card: {{ jc.label }}
+        } @else {
+          Create Requisition List
+        }
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label required" for="rq-job-card">Job Card</label>
+            @if (fixedJobCard(); as jc) {
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-file-text"></i></span>
+                <input id="rq-job-card" type="text" class="form-control" [value]="jc.label" disabled />
+              </div>
+            } @else {
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-file-text"></i></span>
+                <select id="rq-job-card" class="form-select" formControlName="jobCardId">
+                  <option [ngValue]="null">Select a Job Card</option>
+                  @for (c of jobCards(); track c.id) {
+                    <option [ngValue]="c.id">{{ c.name }}</option>
+                  }
+                </select>
+              </div>
+              <app-field-error [control]="form.controls.jobCardId" label="Job card" [server]="serverErrors()['jobCardId']" [tick]="tick()" />
+            }
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="rq-description">Description</label>
+            <textarea id="rq-description" class="form-control" rows="3" formControlName="description" placeholder="Briefly describe why these items are needed"></textarea>
+            <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold">Requisition Items ({{ items.length }})</span>
+        <button type="button" class="btn btn-warning btn-sm" (click)="addItem()"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
+      </div>
+      <div class="card-body" formArrayName="items">
+        @if (serverErrors()['items']) {
+          <div class="alert alert-danger py-2 small">{{ serverErrors()['items'] }}</div>
+        }
+        @for (row of items.controls; track row; let i = $index) {
+          <div class="border rounded p-3 mb-3" [formGroupName]="i">
+            <div class="row g-2 align-items-start">
+              <div class="col-12 col-lg-5">
+                <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Item source">
+                  <button type="button" class="btn" [class]="row.controls.mode.value === 'existing' ? 'btn btn-secondary' : 'btn btn-outline-secondary'" (click)="setMode(i, 'existing')">Inventory item</button>
+                  <button type="button" class="btn" [class]="row.controls.mode.value === 'new' ? 'btn btn-secondary' : 'btn btn-outline-secondary'" (click)="setMode(i, 'new')">New item</button>
+                </div>
+                @if (row.controls.mode.value === 'existing') {
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-list-ul"></i></span>
+                    <select class="form-select" formControlName="inventoryItemId" (change)="onInventoryChange(i)" [attr.aria-label]="'Inventory item ' + (i + 1)">
+                      <option [ngValue]="null">Select inventory item</option>
+                      @for (opt of inventory(); track opt.id) {
+                        <option [ngValue]="opt.id">{{ opt.name }} ({{ opt.category || 'other' }})</option>
+                      }
+                    </select>
+                  </div>
+                } @else {
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-plus-square"></i></span>
+                    <input type="text" class="form-control" formControlName="newInventoryName" maxlength="255" placeholder="New inventory item name" [attr.aria-label]="'New item name ' + (i + 1)" />
+                  </div>
+                  <div class="form-text">It is added to inventory with zero price and stock.</div>
+                }
+                @if (showSourceError(i)) {
+                  <div class="invalid-feedback d-block">Please select an inventory item or enter a new inventory item name.</div>
+                }
+                @if (rowError(i, 'inventoryItemProvided') || rowError(i, 'newInventoryName') || rowError(i, 'inventoryItemId')) {
+                  <div class="invalid-feedback d-block">{{ rowError(i, 'inventoryItemProvided') || rowError(i, 'newInventoryName') || rowError(i, 'inventoryItemId') }}</div>
+                }
+              </div>
+              <div class="col-6 col-lg-2">
+                <label class="form-label small mb-1" [for]="'rq-type-' + i">Type</label>
+                <select class="form-select form-select-sm" [id]="'rq-type-' + i" formControlName="itemType">
+                  @for (t of itemTypes; track t) {
+                    <option [value]="t">{{ t | humanize }}</option>
+                  }
+                </select>
+                <app-field-error [server]="rowError(i, 'itemType')" />
+              </div>
+              <div class="col-6 col-lg-1">
+                <label class="form-label small mb-1 required" [for]="'rq-qty-' + i">Qty</label>
+                <input type="number" min="1" step="1" class="form-control form-control-sm" [id]="'rq-qty-' + i" formControlName="quantity" />
+                <app-field-error [control]="row.controls.quantity" label="Quantity" [server]="rowError(i, 'quantity')" [tick]="tick()" />
+              </div>
+              <div class="col-6 col-lg-1">
+                <label class="form-label small mb-1" [for]="'rq-unit-' + i">Unit</label>
+                <input type="text" class="form-control form-control-sm" [id]="'rq-unit-' + i" formControlName="unit" maxlength="50" placeholder="pcs" />
+                <app-field-error [control]="row.controls.unit" label="Unit" [server]="rowError(i, 'unit')" [tick]="tick()" />
+              </div>
+              <div class="col-5 col-lg-2 text-lg-end">
+                <div class="small text-muted mb-1">Estimated</div>
+                <div class="fw-semibold">{{ unitPrice(i) * (row.controls.quantity.value || 0) | money }}</div>
+                <div class="small text-muted">{{ unitPrice(i) | money }} each</div>
+              </div>
+              <div class="col-1 d-flex justify-content-end align-items-start">
+                <button type="button" class="btn btn-sm btn-outline-danger mt-lg-4" (click)="removeItem(i)" [disabled]="items.length === 1" title="Remove item" [attr.aria-label]="'Remove item ' + (i + 1)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <p class="text-muted text-center py-3 mb-0">No items yet. Click "Add Item".</p>
+        }
+        <div class="d-flex justify-content-end border-top pt-2">
+          <span class="text-muted me-2">Estimated total:</span>
+          <span class="fw-bold">{{ estimatedTotal() | money }}</span>
+        </div>
+        <div class="form-text text-end">Unit prices come from inventory and are set when the requisition is saved.</div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-warning" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        } @else {
+          <i class="bi bi-save me-1"></i>
+        }
+        {{ isEdit() ? 'Update Requisition List' : 'Create Requisition List' }}
+      </button>
+      <a class="btn btn-light" [routerLink]="cancelLink()"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+    </div>
+  </form>
+}

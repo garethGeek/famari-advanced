@@ -1,0 +1,162 @@
+<app-page-header
+  title="Edit Trip"
+  [subtitle]="trip() ? trip()!.tripNumber + ' · ' + trip()!.route : ''"
+  [breadcrumbs]="[{ label: 'Trips', link: '/trips' }, { label: trip()?.tripNumber ?? 'Trip', link: ['/trips', id()] }, { label: 'Edit' }]"
+>
+  <a routerLink="/trips" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Trips</a>
+</app-page-header>
+
+@if (!trip()) {
+  @if (loadFailed()) {
+    <div class="alert alert-danger">The trip could not be loaded. <a routerLink="/trips">Back to the trip list</a>.</div>
+  } @else {
+    <app-loading text="Loading trip…" />
+  }
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-header">Assignment</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label required" for="e-vehicle"><i class="bi bi-truck me-1"></i>Vehicle</label>
+            <select id="e-vehicle" class="form-select" formControlName="vehicleId">
+              <option [ngValue]="null">Select vehicle</option>
+              @for (v of vehicles(); track v.id) {
+                <option [ngValue]="v.id">{{ label(v) }}</option>
+              }
+              @if (trip()!.vehicleId && !vehicles().length) {
+                <option [ngValue]="trip()!.vehicleId">{{ trip()!.vehicleRegistrationNumber }} - {{ trip()!.vehicleName }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="e-driver"><i class="bi bi-person-badge me-1"></i>Driver</label>
+            <select id="e-driver" class="form-select" formControlName="driverId">
+              <option [ngValue]="null">Select driver</option>
+              @for (d of drivers(); track d.id) {
+                <option [ngValue]="d.id">{{ label(d) }}</option>
+              }
+              @if (trip()!.driverId && !drivers().length) {
+                <option [ngValue]="trip()!.driverId">{{ trip()!.driverName }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.driverId" label="Driver" [server]="serverErrors()['driverId']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="e-customer"><i class="bi bi-person me-1"></i>Customer</label>
+            <select id="e-customer" class="form-select" formControlName="customerId">
+              <option [ngValue]="null">Select customer</option>
+              @for (c of customers(); track c.id) {
+                <option [ngValue]="c.id">{{ c.name }}{{ c.code ? ' (' + c.code + ')' : '' }}</option>
+              }
+              @if (trip()!.customerId && !customers().length) {
+                <option [ngValue]="trip()!.customerId">{{ trip()!.customerName }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.customerId" label="Customer" [server]="serverErrors()['customerId']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Route and Schedule</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label required" for="e-origin"><i class="bi bi-geo-alt me-1"></i>Pickup Location</label>
+            <input id="e-origin" class="form-control" formControlName="origin" placeholder="Pickup location" />
+            <app-field-error [control]="form.controls.origin" label="Pickup location" [server]="serverErrors()['origin']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="e-destination"><i class="bi bi-flag me-1"></i>Delivery Location</label>
+            <input id="e-destination" class="form-control" formControlName="destination" placeholder="Delivery location" />
+            <app-field-error [control]="form.controls.destination" label="Delivery location" [server]="serverErrors()['destination']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="e-pickup"><i class="bi bi-calendar-plus me-1"></i>Pickup Date</label>
+            <input id="e-pickup" type="datetime-local" class="form-control" formControlName="departureTime" />
+            <app-field-error [control]="form.controls.departureTime" label="Pickup date" [server]="serverErrors()['departureTime']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="e-delivery"><i class="bi bi-calendar-check me-1"></i>Expected Delivery Date</label>
+            <input id="e-delivery" type="datetime-local" class="form-control" formControlName="arrivalTime" />
+            <app-field-error [control]="form.controls.arrivalTime" label="Expected delivery date" [server]="serverErrors()['arrivalTime']" [tick]="tick()" />
+            @if (form.hasError('deliveryBeforePickup') && (form.controls.arrivalTime.touched || tick() > 0)) {
+              <div class="invalid-feedback d-block">Expected delivery date must be after the pickup date.</div>
+            }
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="e-status"><i class="bi bi-info-circle me-1"></i>Status</label>
+            <select id="e-status" class="form-select" formControlName="status">
+              @for (s of statuses; track s) {
+                <option [ngValue]="s">{{ s | humanize }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.status" label="Status" [server]="serverErrors()['status']" [tick]="tick()" />
+            <div class="form-text">Changing the status sends an SMS to the driver and the customer.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">Cargo and Costs</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label required" for="e-weight"><i class="bi bi-box me-1"></i>Cargo Weight</label>
+            <div class="input-group">
+              <input id="e-weight" type="number" step="0.01" min="0" class="form-control" formControlName="cargoWeight" />
+              <span class="input-group-text">kg</span>
+            </div>
+            <app-field-error [control]="form.controls.cargoWeight" label="Cargo weight" [server]="serverErrors()['cargoWeight']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="e-cost"><i class="bi bi-cash me-1"></i>Trip Cost</label>
+            <div class="input-group">
+              <span class="input-group-text">TZS</span>
+              <input id="e-cost" type="number" step="0.01" min="0" class="form-control" formControlName="totalCost" />
+            </div>
+            <app-field-error [control]="form.controls.totalCost" label="Trip cost" [server]="serverErrors()['totalCost']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="e-distance"><i class="bi bi-signpost me-1"></i>Distance</label>
+            <div class="input-group">
+              <input id="e-distance" type="number" step="0.01" min="0" class="form-control" formControlName="distance" />
+              <span class="input-group-text">km</span>
+            </div>
+            <app-field-error [control]="form.controls.distance" label="Distance" [server]="serverErrors()['distance']" [tick]="tick()" />
+          </div>
+          <div class="col-md-8">
+            <label class="form-label required" for="e-cargo"><i class="bi bi-boxes me-1"></i>Cargo Description</label>
+            <textarea id="e-cargo" rows="3" class="form-control" formControlName="cargoDescription" placeholder="Cargo description"></textarea>
+            <app-field-error [control]="form.controls.cargoDescription" label="Cargo description" [server]="serverErrors()['cargoDescription']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="e-fuel"><i class="bi bi-fuel-pump me-1"></i>Fuel Cost</label>
+            <div class="input-group">
+              <span class="input-group-text">TZS</span>
+              <input id="e-fuel" type="number" step="0.01" min="0" class="form-control" formControlName="fuelCost" />
+            </div>
+            <app-field-error [control]="form.controls.fuelCost" label="Fuel cost" [server]="serverErrors()['fuelCost']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-center gap-2 mb-4">
+      <a routerLink="/trips" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        } @else {
+          <i class="bi bi-save me-1"></i>
+        }
+        Update Trip
+      </button>
+    </div>
+  </form>
+}

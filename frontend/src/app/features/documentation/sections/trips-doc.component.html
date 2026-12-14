@@ -1,0 +1,61 @@
+<h2>Trip Management</h2>
+<p class="lead">Plan trips, follow them while they run and keep their costs, with SMS notifications at the key moments.</p>
+
+<h3>Creating a Trip</h3>
+<div class="card mb-3">
+  <div class="card-header">Steps</div>
+  <div class="card-body">
+    <ol class="mb-0">
+      <li>Open <a routerLink="/trips/new">Fleet &amp; Trips → Create Trip</a>.</li>
+      <li>Select the <strong>customer</strong>, the <strong>vehicle</strong> and the <strong>driver</strong>.</li>
+      <li>Enter the <strong>origin</strong>, <strong>destination</strong> and <strong>departure date and time</strong>; add the expected arrival, distance and notes if known.</li>
+      <li>Record the fuel cost and total cost of the trip.</li>
+      <li>Save. The trip starts as <em>Scheduled</em>; all trips are listed under <a routerLink="/trips">All Trips</a>.</li>
+    </ol>
+  </div>
+</div>
+
+<h3>Trip Status</h3>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Status</th><th>Meaning</th><th>Next steps</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="badge text-bg-info">Scheduled</span></td><td>Planned, not started</td><td>Edit, start or cancel</td></tr>
+      <tr><td><span class="badge text-bg-primary">In progress</span></td><td>The vehicle is on the road</td><td>Update the trip, complete it</td></tr>
+      <tr><td><span class="badge text-bg-success">Completed</span></td><td>Finished</td><td>Review costs, invoice the customer</td></tr>
+      <tr><td><span class="badge text-bg-danger">Cancelled</span></td><td>Stopped before completion</td><td>Kept for the record</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>Tracking and Notifications</h3>
+<div class="row">
+  <div class="col-md-6">
+    <h4>GPS tracking</h4>
+    <ul>
+      <li>See vehicles with GPS devices on the map in <a routerLink="/tracking/live">GPS Tracking → Live Tracking</a></li>
+      <li>Tracked journeys and their routes are in <a routerLink="/tracking/trips">GPS Tracking → Trips</a></li>
+    </ul>
+  </div>
+  <div class="col-md-6">
+    <h4>SMS notifications</h4>
+    <ul>
+      <li>Trip assignment, status updates and completion messages</li>
+      <li>Each one can be switched on or off in <a routerLink="/settings/sms">Settings → SMS</a></li>
+    </ul>
+  </div>
+</div>
+
+<h3>Reports</h3>
+<p>Trip counts, distances, costs and vehicle use are summarised in <a routerLink="/reports/fleet">Reports → Fleet &amp; Trip Reports</a>; revenue from transport work is in <a routerLink="/reports/financial">Financial Reports</a>.</p>
+
+<h3>Tips</h3>
+<div class="alert alert-success">
+  <ul class="mb-0">
+    <li>Check that the vehicle is <em>Available</em> and the driver's licence is valid before scheduling</li>
+    <li>Update the trip status promptly so the fleet status stays correct</li>
+    <li>Write delays and incidents in the trip notes</li>
+  </ul>
+</div>

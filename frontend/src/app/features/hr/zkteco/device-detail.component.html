@@ -1,0 +1,143 @@
+<app-page-header [title]="'ZKTeco Device: ' + (detail()?.device?.name ?? '')"
+  [breadcrumbs]="[{ label: 'HR' }, { label: 'ZKTeco Devices', link: '/hr/zkteco' }, { label: detail()?.device?.name ?? 'Device' }]">
+  <a routerLink="/hr/zkteco" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  @if (detail(); as dd) {
+    <a [routerLink]="['/hr/zkteco', dd.device.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <button type="button" class="btn btn-outline-danger" (click)="remove(dd.device)"><i class="bi bi-trash me-1"></i>Delete</button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (detail(); as dd) {
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+          <span><i class="bi bi-fingerprint me-1"></i>Device Information</span>
+          <span class="badge" [class]="dd.device.isActive ? 'text-bg-success' : 'text-bg-danger'">{{ dd.device.isActive ? 'Active' : 'Inactive' }}</span>
+        </div>
+        <div class="card-body">
+          <dl class="row mb-0 small">
+            <dt class="col-sm-4">Device Name</dt><dd class="col-sm-8">{{ dd.device.name }}</dd>
+            <dt class="col-sm-4">Device ID</dt><dd class="col-sm-8">{{ dd.device.deviceId }}</dd>
+            <dt class="col-sm-4">IP Address</dt><dd class="col-sm-8">{{ dd.device.ipAddress }}</dd>
+            <dt class="col-sm-4">Port</dt><dd class="col-sm-8">{{ dd.device.port }}</dd>
+            <dt class="col-sm-4">Serial Number</dt><dd class="col-sm-8">{{ dd.device.serialNumber || 'Not set' }}</dd>
+            <dt class="col-sm-4">Model</dt><dd class="col-sm-8">{{ dd.device.model || 'Not specified' }}</dd>
+            <dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ dd.device.location || 'Not specified' }}</dd>
+            <dt class="col-sm-4">Created</dt><dd class="col-sm-8">{{ dd.device.createdAt | date: 'medium' }}</dd>
+            <dt class="col-sm-4">Updated</dt><dd class="col-sm-8">{{ dd.device.updatedAt ? (dd.device.updatedAt | date: 'medium') : '—' }}</dd>
+            <dt class="col-sm-4">Last Attendance Sync</dt><dd class="col-sm-8">{{ dd.device.lastSync ? (dd.device.lastSync | date: 'medium') : 'Never' }}</dd>
+          </dl>
+          @if (dd.device.notes) {
+            <hr /><h6 class="small fw-semibold">Description</h6><p class="small mb-0">{{ dd.device.notes }}</p>
+          }
+        </div>
+      </div>
+
+      @if (info(); as i) {
+        <div class="card mb-3">
+          <div class="card-header bg-white fw-semibold"><i class="bi bi-cpu me-1"></i>Read From Device</div>
+          <div class="card-body">
+            <dl class="row mb-0 small">
+              <dt class="col-sm-4">Firmware</dt><dd class="col-sm-8">{{ i.firmwareVersion ?? 'Unknown' }}</dd>
+              <dt class="col-sm-4">Serial Number</dt><dd class="col-sm-8">{{ i.serialNumber ?? 'Unknown' }}
+                @if (i.serialNumberMismatch) { <span class="badge text-bg-warning ms-1">Differs from saved</span> }</dd>
+              <dt class="col-sm-4">Platform / Model</dt><dd class="col-sm-8">{{ i.platform ?? '—' }} / {{ i.deviceModelName ?? '—' }}</dd>
+              <dt class="col-sm-4">MAC Address</dt><dd class="col-sm-8">{{ i.macAddress ?? '—' }}</dd>
+              <dt class="col-sm-4">Device Clock</dt><dd class="col-sm-8">{{ i.deviceTime ? (i.deviceTime | date: 'medium') : '—' }}</dd>
+              <dt class="col-sm-4">Users</dt><dd class="col-sm-8">{{ i.userCount }} / {{ i.userCapacity }}</dd>
+              <dt class="col-sm-4">Fingerprints</dt><dd class="col-sm-8">{{ i.fingerprintCount }} / {{ i.fingerprintCapacity }}</dd>
+              <dt class="col-sm-4">Attendance Records</dt><dd class="col-sm-8">{{ i.recordCount }} / {{ i.recordCapacity }}</dd>
+              <dt class="col-sm-4">Cards / Faces</dt><dd class="col-sm-8">{{ i.cardCount }} / {{ i.faceCount }}</dd>
+            </dl>
+          </div>
+        </div>
+      }
+
+      <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-clock-history me-1"></i>Recent Attendance Records</span>
+          <a [routerLink]="['/hr/zkteco', dd.device.id, 'attendance']" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        @if (!dd.recentAttendances.length) {
+          <app-empty-state message="No attendance records from this device yet." icon="calendar-x">
+            <button type="button" class="btn btn-primary btn-sm" (click)="syncDevice.set(dd.device)"><i class="bi bi-arrow-repeat me-1"></i>Sync Now</button>
+          </app-empty-state>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead><tr><th>Employee</th><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th></tr></thead>
+              <tbody>
+                @for (a of dd.recentAttendances; track a.id) {
+                  <tr>
+                    <td><a [routerLink]="['/hr/employees', a.employeeId]" class="fw-semibold text-decoration-none">{{ a.employeeName }}</a><br /><small class="text-muted">{{ a.employeeNumber }}</small></td>
+                    <td class="text-nowrap">{{ a.attendanceDate | date: 'mediumDate' }}</td>
+                    <td>{{ timeHm(a.checkInTime) || '—' }}</td>
+                    <td>{{ timeHm(a.checkOutTime) || '—' }}</td>
+                    <td><span class="badge" [class]="'text-bg-' + statusColors[a.status]">{{ statusLabel(a.status) }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="row row-cols-2 g-2 mb-3">
+        <div class="col"><app-stat-card label="Total Records" [value]="dd.totalRecords" icon="database" color="primary" /></div>
+        <div class="col"><app-stat-card label="Today" [value]="dd.todayRecords" icon="calendar-day" color="success" /></div>
+        <div class="col"><app-stat-card label="Check-ins Today" [value]="dd.checkInsToday" icon="box-arrow-in-right" color="info" /></div>
+        <div class="col"><app-stat-card label="Check-outs Today" [value]="dd.checkOutsToday" icon="box-arrow-right" color="warning" /></div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-wifi me-1"></i>Connection Status</span>
+          <button type="button" class="btn btn-sm btn-light border" (click)="checkStatus()" [disabled]="statusLoading()" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div class="card-body small">
+          @if (statusLoading()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>Checking...
+          } @else if (status(); as s) {
+            <span class="badge mb-1" [class]="'text-bg-' + s.color">{{ s.status }}</span>
+            <div>{{ s.message }}</div>
+            @if (s.responseTimeMs !== null) { <div class="text-muted">Response time: {{ s.responseTimeMs }} ms</div> }
+            <div class="text-muted">Checked {{ s.lastCheck | date: 'mediumTime' }}</div>
+          }
+          @if (testResult(); as t) {
+            <div class="alert mt-2 mb-0 py-2" [class]="t.success ? 'alert alert-success mt-2 mb-0 py-2' : 'alert alert-danger mt-2 mb-0 py-2'">{{ t.message }}</div>
+          }
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold"><i class="bi bi-lightning me-1"></i>Quick Actions</div>
+        <div class="card-body d-grid gap-2">
+          <a [routerLink]="['/hr/zkteco', dd.device.id, 'edit']" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit Device</a>
+          <button type="button" class="btn btn-outline-success" (click)="syncDevice.set(dd.device)"><i class="bi bi-arrow-repeat me-1"></i>Sync Attendance</button>
+          <button type="button" class="btn btn-outline-info" (click)="testConnection()" [disabled]="testing()">
+            @if (testing()) { <span class="spinner-border spinner-border-sm me-1"></span> }<i class="bi bi-plug me-1"></i>Test Connection
+          </button>
+          <button type="button" class="btn btn-outline-secondary" (click)="readInfo()" [disabled]="infoLoading()">
+            @if (infoLoading()) { <span class="spinner-border spinner-border-sm me-1"></span> }<i class="bi bi-cpu me-1"></i>Read Device Info
+          </button>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold"><i class="bi bi-sliders me-1"></i>Configuration</div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Endpoint</span><span>{{ dd.device.ipAddress }}:{{ dd.device.port }}</span></li>
+          <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Status</span><span>{{ dd.device.isActive ? 'Active' : 'Inactive' }}</span></li>
+          <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Last Sync</span><span>{{ timeAgo(dd.device.lastSyncAt) }}</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+}
+
+<app-device-sync-modal [device]="syncDevice()" (closed)="syncDevice.set(null)" (synced)="load()" />

@@ -1,0 +1,70 @@
+<app-page-header title="Budgeting Management" [breadcrumbs]="[{ label: 'Accounting', link: '/accounting' }, { label: 'Budgeting' }]" />
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Budgets" [value]="summary()?.totalBudgets ?? 0" icon="clipboard-data" color="primary" /></div>
+  <div class="col"><app-stat-card label="Active Budgets" [value]="summary()?.activeBudgets ?? 0" icon="check-circle" color="success" /></div>
+  <div class="col"><app-stat-card label="This Year's Budgets" [value]="summary()?.thisYearBudgets ?? 0" icon="calendar3" color="info" /></div>
+  <div class="col"><app-stat-card label="Total Budgeted Amount" [value]="summary()?.totalBudgetedAmount | money" icon="cash-stack" color="warning" /></div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Budget List</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search name or period" (input)="list.search($any($event.target).value)" aria-label="Search budgets" />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="ACTIVE">Active</option>
+          <option value="CLOSED">Closed</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No budgets found." icon="clipboard-data" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('budgetName')">Budget Name</th>
+            <th class="sortable" (click)="list.sort('budgetPeriod')">Period</th>
+            <th class="sortable" (click)="list.sort('startDate')">Start Date</th>
+            <th class="sortable" (click)="list.sort('endDate')">End Date</th>
+            <th class="sortable text-end" (click)="list.sort('totalAmount')">Total Budget</th>
+            <th class="text-center">Budget Lines</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of list.items(); track b.id) {
+            <tr>
+              <td>
+                <span class="fw-semibold">{{ b.budgetName }}</span>
+                @if (b.description) { <div class="small text-body-secondary">{{ b.description }}</div> }
+              </td>
+              <td><span class="badge text-bg-light border">{{ b.budgetPeriod }}</span></td>
+              <td class="text-nowrap">{{ b.startDate | date: 'mediumDate' }}</td>
+              <td class="text-nowrap">{{ b.endDate | date: 'mediumDate' }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ b.totalAmount | money }}</td>
+              <td class="text-center"><span class="badge text-bg-info">{{ b.lineCount }} lines</span></td>
+              <td><app-status-badge [status]="b.status" [color]="statusColor(b.status)" /></td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(b)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" /></div>
+  }
+</div>

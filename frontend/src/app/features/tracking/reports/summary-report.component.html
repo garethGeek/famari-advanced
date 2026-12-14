@@ -1,0 +1,104 @@
+@let r = report();
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Vehicle Performance</div>
+      <div class="card-body">
+        @if (r.vehicleSummary.length) {
+          <app-chart type="bar" [data]="performanceChart()" [options]="performanceOptions" height="320px" />
+        } @else {
+          <app-empty-state icon="bar-chart" message="No trips in this period." />
+        }
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Top Performers</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item">
+          <div class="small text-muted"><i class="bi bi-trophy text-warning me-1"></i>Most fuel efficient</div>
+          @if (r.topEfficient; as p) {
+            <strong>{{ p.registrationNumber ?? p.vehicle }}</strong> <span class="text-success">{{ p.value | number: '1.0-2' }} km/L</span>
+          } @else {
+            <span class="text-muted">No data</span>
+          }
+        </li>
+        <li class="list-group-item">
+          <div class="small text-muted"><i class="bi bi-activity text-primary me-1"></i>Most active</div>
+          @if (r.mostActive; as p) {
+            <strong>{{ p.registrationNumber ?? p.vehicle }}</strong> <span class="text-primary">{{ p.value | number: '1.0-0' }} trips</span>
+          } @else {
+            <span class="text-muted">No data</span>
+          }
+        </li>
+        <li class="list-group-item">
+          <div class="small text-muted"><i class="bi bi-signpost-2 text-info me-1"></i>Longest distance</div>
+          @if (r.longestDistance; as p) {
+            <strong>{{ p.registrationNumber ?? p.vehicle }}</strong> <span class="text-info">{{ p.value | number: '1.0-2' }} km</span>
+          } @else {
+            <span class="text-muted">No data</span>
+          }
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">Vehicle Summary</div>
+  @if (r.vehicleSummary.length) {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th class="text-end">Trips</th>
+            <th class="text-end">Distance</th>
+            <th class="text-end">Fuel</th>
+            <th class="text-end">Efficiency</th>
+            <th class="text-end">Duration</th>
+            <th class="text-end">Avg Speed</th>
+            <th class="text-end">Ongoing</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of r.vehicleSummary; track v.vehicleId) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ v.registrationNumber }}</div>
+                <small class="text-muted">{{ v.vehicleName }}</small>
+              </td>
+              <td class="text-end">{{ v.totalTrips }}</td>
+              <td class="text-end">{{ v.totalDistance | number: '1.0-2' }} km</td>
+              <td class="text-end">{{ v.totalFuel | number: '1.0-2' }} L</td>
+              <td class="text-end"><span [class]="efficiencyClass(v.avgEfficiency)">{{ v.avgEfficiency | number: '1.0-2' }} km/L</span></td>
+              <td class="text-end">{{ v.totalDuration }}</td>
+              <td class="text-end">{{ v.avgSpeed | number: '1.0-1' }} km/h</td>
+              <td class="text-end">
+                @if (v.activeTrips) {
+                  <span class="badge text-bg-primary">{{ v.activeTrips }}</span>
+                } @else {
+                  0
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-empty-state icon="truck" message="No vehicle activity in this period." />
+  }
+</div>
+
+<div class="card">
+  <div class="card-header">Daily Activity</div>
+  <div class="card-body">
+    @if (r.dailyActivity.length) {
+      <app-chart type="line" [data]="dailyChart()" [options]="lineOptions" height="300px" />
+    } @else {
+      <app-empty-state icon="graph-up" message="No daily activity in this period." />
+    }
+  </div>
+</div>

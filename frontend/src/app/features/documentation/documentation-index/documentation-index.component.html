@@ -1,0 +1,53 @@
+<app-page-header title="System Documentation" [breadcrumbs]="[{ label: 'Documentation' }]" />
+
+<div class="card mb-3">
+  <div class="card-header">FAMARI Transportation &amp; Logistics Management System</div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-7">
+        <h2 class="h4">Welcome to the FAMARI documentation</h2>
+        <p class="lead">This guide explains how to find and use every part of the FAMARI Transportation &amp; Logistics Management System.</p>
+        <p class="mb-0">FAMARI brings the daily work of a transport business together in one place: vehicles and drivers, trips, the workshop, fuel, staff, customers, stores and the books.</p>
+      </div>
+      <div class="col-md-5">
+        <div class="alert alert-info mb-0">
+          <i class="bi bi-info-circle me-1"></i>
+          <strong>System version:</strong> 1.0<br />
+          <strong>Last updated:</strong> {{ today | date: 'MMMM y' }}<br />
+          <strong>Environment:</strong> {{ environmentName }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  @for (g of groups; track g.key) {
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi me-1" [class]="'bi me-1 bi-' + g.icon + ' text-' + g.color"></i>{{ g.title }}</div>
+        <div class="list-group list-group-flush">
+          @for (s of g.sections; track s.key) {
+            <a [routerLink]="['/documentation', s.key]" class="list-group-item list-group-item-action"><i class="bi me-2" [class]="'bi me-2 bi-' + s.icon"></i>{{ s.title }}</a>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-rocket-takeoff me-1"></i>Quick Start Guide</div>
+  <div class="card-body">
+    <div class="row g-4">
+      @for (q of quickStart; track q.section) {
+        <div class="col-sm-6 col-lg-3 text-center">
+          <i class="bi fs-1 d-block mb-2" [class]="'bi fs-1 d-block mb-2 bi-' + q.icon + ' text-' + q.color"></i>
+          <h3 class="h6">{{ q.step }}</h3>
+          <p class="small text-muted">{{ q.text }}</p>
+          <a [routerLink]="['/documentation', q.section]" class="btn btn-sm" [class]="'btn btn-sm btn-' + q.color">Learn More</a>
+        </div>
+      }
+    </div>
+  </div>
+</div>

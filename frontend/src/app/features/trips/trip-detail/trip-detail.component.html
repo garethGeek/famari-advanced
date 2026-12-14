@@ -1,0 +1,151 @@
+<app-page-header
+  title="Trip Details"
+  [breadcrumbs]="[{ label: 'Trips', link: '/trips' }, { label: trip() ? 'Trip #' + trip()!.id : 'Trip' }]"
+>
+  @if (trip()) {
+    <a [routerLink]="['/trips', trip()!.id, 'edit']" class="btn btn-warning"><i class="bi bi-pencil me-1"></i>Edit</a>
+  }
+  <a routerLink="/trips" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+@if (trip(); as t) {
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Trip Information</span>
+          <span>
+            <app-status-badge [status]="t.status" />
+            @if (t.overdue) {
+              <span class="badge text-bg-danger ms-1">Overdue</span>
+            }
+          </span>
+        </div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">Trip ID</dt>
+            <dd class="col-sm-8 fw-semibold">{{ t.tripNumber }}</dd>
+
+            <dt class="col-sm-4">Vehicle</dt>
+            <dd class="col-sm-8">
+              @if (t.vehicleId) {
+                {{ t.vehicleName }}
+                <div class="small text-muted">{{ t.vehicleRegistrationNumber || 'N/A' }}</div>
+              } @else {
+                <span class="text-muted">N/A</span>
+              }
+            </dd>
+
+            <dt class="col-sm-4">Driver</dt>
+            <dd class="col-sm-8">
+              @if (t.driverId) {
+                {{ t.driverName }}
+                <div class="small text-muted">
+                  @if (t.driverPhone) {
+                    <a [href]="'tel:' + t.driverPhone">{{ t.driverPhone }}</a>
+                  }
+                  @if (t.driverLicenseNumber) {
+                    <span class="ms-2">Licence {{ t.driverLicenseNumber }}</span>
+                  }
+                </div>
+              } @else {
+                <span class="text-muted">N/A</span>
+              }
+            </dd>
+
+            <dt class="col-sm-4">Customer</dt>
+            <dd class="col-sm-8">
+              @if (t.customerId) {
+                <a [routerLink]="['/customers', t.customerId]">{{ t.customerName }}</a>
+                <div class="small text-muted">
+                  {{ t.customerType | humanize }}
+                  @if (t.customerPhone) {
+                    · <a [href]="'tel:' + t.customerPhone">{{ t.customerPhone }}</a>
+                  }
+                </div>
+              } @else {
+                <span class="text-muted">N/A</span>
+              }
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Route and Schedule</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">Origin</dt>
+            <dd class="col-sm-8">{{ t.origin }}</dd>
+
+            <dt class="col-sm-4">Destination</dt>
+            <dd class="col-sm-8">{{ t.destination }}</dd>
+
+            <dt class="col-sm-4">Departure</dt>
+            <dd class="col-sm-8">{{ t.departureTime | date: 'MMM d, y HH:mm' }}</dd>
+
+            <dt class="col-sm-4">Arrival</dt>
+            <dd class="col-sm-8">
+              @if (t.arrivalTime) {
+                {{ t.arrivalTime | date: 'MMM d, y HH:mm' }}
+              } @else {
+                <span class="text-muted">Not set</span>
+              }
+            </dd>
+
+            <dt class="col-sm-4">Distance</dt>
+            <dd class="col-sm-8">{{ t.distance !== null ? (t.distance | number: '1.0-2') + ' km' : 'N/A' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Costs and Cargo</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">Trip Cost</dt>
+            <dd class="col-sm-8 fw-semibold">{{ t.totalCost | money }}</dd>
+
+            <dt class="col-sm-4">Fuel Cost</dt>
+            <dd class="col-sm-8">{{ t.fuelCost !== null ? (t.fuelCost | money) : 'N/A' }}</dd>
+
+            <dt class="col-sm-4">Cargo Weight</dt>
+            <dd class="col-sm-8">{{ t.cargoWeight !== null ? (t.cargoWeight | number: '1.0-2') + ' kg' : 'N/A' }}</dd>
+
+            <dt class="col-sm-4">Notes</dt>
+            <dd class="col-sm-8" style="white-space: pre-line">{{ t.notes || 'No notes' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Record</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">Created</dt>
+            <dd class="col-sm-8">{{ t.createdAt | date: 'MMM d, y HH:mm' }} <span class="small text-muted">{{ t.createdBy }}</span></dd>
+
+            <dt class="col-sm-4">Last Updated</dt>
+            <dd class="col-sm-8">
+              @if (t.updatedAt) {
+                {{ t.updatedAt | date: 'MMM d, y HH:mm' }} <span class="small text-muted">{{ t.updatedBy }}</span>
+              } @else {
+                <span class="text-muted">Never</span>
+              }
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+} @else if (loadFailed()) {
+  <div class="alert alert-danger">The trip could not be loaded. <a routerLink="/trips">Back to the trip list</a>.</div>
+} @else {
+  <app-loading text="Loading trip…" />
+}

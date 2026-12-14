@@ -1,0 +1,78 @@
+<app-page-header [title]="isEdit() ? 'Edit Cash Receipt' : 'New Cash Receipt'"
+  [breadcrumbs]="[{ label: 'Finance' }, { label: 'Cash Receipts', link: '/finance/cash-receipts' }, { label: isEdit() ? 'Edit' : 'New' }]">
+  <a [routerLink]="isEdit() ? ['/finance/cash-receipts', id()] : '/finance/cash-receipts'" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="c-number">Receipt Number</label>
+            <input id="c-number" class="form-control bg-body-tertiary" [value]="receipt()?.receiptNumber ?? 'Generated when saved (RCP-YYYYMMDD-NNN)'" readonly tabindex="-1" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="c-date">Receipt Date</label>
+            <input id="c-date" type="date" class="form-control" formControlName="receiptDate" />
+            <app-field-error [control]="form.controls.receiptDate" label="Receipt date" [server]="serverErrors()['receiptDate']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="c-from">Received From</label>
+            <input id="c-from" class="form-control" formControlName="receivedFrom" placeholder="Customer or payer name" />
+            <app-field-error [control]="form.controls.receivedFrom" label="Received from" [server]="serverErrors()['receivedFrom']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="c-amount">Amount (TZS)</label>
+            <input id="c-amount" type="number" step="0.01" min="0.01" class="form-control" formControlName="amount" />
+            <app-field-error [control]="form.controls.amount" label="Amount" [server]="serverErrors()['amount']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="c-method">Payment Method</label>
+            <select id="c-method" class="form-select" formControlName="paymentMethod">
+              <option value="">Select Payment Method</option>
+              @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+            </select>
+            <app-field-error [control]="form.controls.paymentMethod" label="Payment method" [server]="serverErrors()['paymentMethod']" [tick]="tick()" />
+          </div>
+          @if (showBankAccount()) {
+            <div class="col-md-6">
+              <label class="form-label required" for="c-bank">Bank Account</label>
+              <select id="c-bank" class="form-select" formControlName="bankAccountId">
+                <option [ngValue]="null">Select Bank Account</option>
+                @for (b of bankAccounts(); track b.id) { <option [ngValue]="b.id">{{ b.name }}{{ b.code ? ' (' + b.code + ')' : '' }}</option> }
+              </select>
+              <app-field-error [control]="form.controls.bankAccountId" label="Bank account"
+                [server]="serverErrors()['bankAccountProvidedWhenRequired'] || serverErrors()['bankAccountId']" [tick]="tick()" />
+            </div>
+          }
+          <div class="col-md-6">
+            <label class="form-label" for="c-ref">Reference Number</label>
+            <input id="c-ref" class="form-control" formControlName="referenceNumber" placeholder="Transaction / cheque number" />
+            <app-field-error [control]="form.controls.referenceNumber" label="Reference number" [server]="serverErrors()['referenceNumber']" [tick]="tick()" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label required" for="c-status">Status</label>
+            <select id="c-status" class="form-select" formControlName="status">
+              @for (s of statuses; track s.value) { <option [ngValue]="s.value">{{ s.label }}</option> }
+            </select>
+            <app-field-error [control]="form.controls.status" label="Status" [server]="serverErrors()['status']" [tick]="tick()" />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="c-description">Description</label>
+            <textarea id="c-description" rows="3" class="form-control" formControlName="description"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mb-4">
+      <a [routerLink]="isEdit() ? ['/finance/cash-receipts', id()] : '/finance/cash-receipts'" class="btn btn-light border">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        <i class="bi bi-check-lg me-1"></i>{{ isEdit() ? 'Update Receipt' : 'Save Receipt' }}
+      </button>
+    </div>
+  </form>
+}

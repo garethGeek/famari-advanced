@@ -1,0 +1,69 @@
+<app-page-header title="Requisition Lists" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Requisition Lists' }]">
+  <a routerLink="/workshop/requisitions/new" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i>New Requisition</a>
+  <a routerLink="/workshop/requisitions/manager-queue" class="btn btn-primary btn-sm"><i class="bi bi-inbox me-1"></i>Manager Queue</a>
+  <a routerLink="/workshop/requisitions/head-queue" class="btn btn-warning btn-sm"><i class="bi bi-check2-square me-1"></i>Head Queue</a>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-12 col-md-5">
+        <input type="search" class="form-control" placeholder="Search requisition or job card number" (input)="list.search($any($event.target).value)" aria-label="Search requisitions" />
+      </div>
+      <div class="col-12 col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All Status</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ statusLabels[s] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No requisition lists found" icon="list-check" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('requisitionNumber')">Requisition #</th>
+            <th>Job Card</th>
+            <th>Vehicle</th>
+            <th class="text-center">Items</th>
+            <th class="sortable text-end" (click)="list.sort('totalAmount')">Total Amount</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th>Created By</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of list.items(); track r.id) {
+            <tr>
+              <td class="fw-semibold"><a [routerLink]="['/workshop/requisitions', r.id]">{{ r.requisitionNumber }}</a></td>
+              <td>
+                @if (r.jobCardId) {
+                  <a [routerLink]="['/workshop/job-cards', r.jobCardId]">{{ r.jobCardNumber }}</a>
+                }
+              </td>
+              <td>{{ r.vehicleName }}</td>
+              <td class="text-center"><span class="badge text-bg-primary">{{ r.itemCount }}</span></td>
+              <td class="text-end fw-semibold">{{ r.totalAmount | money }}</td>
+              <td><app-status-badge [status]="r.status" [label]="statusLabel(r.status)" [color]="statusColor(r.status)" /></td>
+              <td class="small">{{ r.createdByUserName }}</td>
+              <td class="table-actions">
+                <a [routerLink]="['/workshop/requisitions', r.id]" class="btn btn-sm btn-outline-primary">View</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

@@ -1,0 +1,103 @@
+<app-page-header title="Integrations" [breadcrumbs]="[{ label: 'Settings', link: '/settings' }, { label: 'Integrations' }]">
+  <a routerLink="/settings" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+<div class="card">
+  <div class="card-header">Third-Party Integrations</div>
+  <div class="card-body">
+    <div class="row g-3">
+      <!-- GPS tracking -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5"><i class="bi bi-geo-alt text-primary me-1"></i>GPS Tracking</h2>
+              <span class="badge text-bg-success">Built in</span>
+            </div>
+            <p class="text-muted small">Real-time vehicle monitoring. GPS devices send their positions to the tracking API; devices, fuel sensors and tracked trips are managed in the GPS Tracking menu.</p>
+            <a routerLink="/tracking/devices" class="btn btn-sm btn-primary"><i class="bi bi-router me-1"></i>Manage Devices</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5"><i class="bi bi-envelope text-primary me-1"></i>Email Service</h2>
+              <span class="badge text-bg-secondary">Server configuration</span>
+            </div>
+            <p class="text-muted small mb-0">Welcome, email verification and password reset emails are sent through the SMTP server set in the server configuration (MAIL_* variables). Ask your system administrator to change it.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment gateway -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5"><i class="bi bi-credit-card text-primary me-1"></i>Payment Gateway</h2>
+              <span class="badge text-bg-light border">Not available yet</span>
+            </div>
+            <p class="text-muted small mb-0">Online processing of customer payments. Payments are currently recorded manually in Finance and Accounting.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accounting -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5"><i class="bi bi-calculator text-primary me-1"></i>Accounting System</h2>
+              <span class="badge text-bg-light border">Not available yet</span>
+            </div>
+            <p class="text-muted small mb-0">Connection to external accounting software. Financial records are kept in the built-in Accounting module.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ZKTeco -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5"><i class="bi bi-fingerprint text-primary me-1"></i>ZKTeco Devices</h2>
+              <span class="badge text-bg-success">Built in</span>
+            </div>
+            <p class="text-muted small">Biometric attendance devices for employee time tracking. Add devices, switch them on or off and synchronise attendance in HR.</p>
+            <a routerLink="/hr/zkteco" class="btn btn-sm btn-primary"><i class="bi bi-clock me-1"></i>Manage Devices</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SMS -->
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h2 class="h5"><i class="bi bi-chat-dots text-primary me-1"></i>SMS Notifications</h2>
+              <div class="form-check form-switch m-0" title="On when at least one automatic SMS notification is enabled">
+                <input class="form-check-input" type="checkbox" role="switch" id="sms-switch" [checked]="enabledCount() > 0" disabled />
+                <label class="visually-hidden" for="sms-switch">SMS notifications enabled</label>
+              </div>
+            </div>
+            <p class="text-muted small">SMS for maintenance and trip notifications through the OVAL SMS API.</p>
+            @if (smsLoading()) {
+              <div class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Loading…</div>
+            } @else if (sms(); as s) {
+              <div class="small text-muted">
+                Provider: OVAL SMS | Sender: {{ s.senderId || 'not set' }}<br />
+                Notifications on: {{ enabledCount() }} of {{ totalCount() }} |
+                Credentials: {{ s.username && (s.hasPassword || s.hasToken) ? 'configured' : 'missing' }}
+              </div>
+            }
+            <a routerLink="/settings/sms" class="btn btn-sm btn-primary mt-2"><i class="bi bi-gear me-1"></i>Configure SMS</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

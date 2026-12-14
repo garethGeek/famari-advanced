@@ -1,0 +1,77 @@
+<app-page-header title="Purchase Orders" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Purchase Orders' }]">
+  <button type="button" class="btn btn-light border" (click)="list.load()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input type="search" class="form-control" placeholder="Search PO number, supplier, notes" (input)="list.search($any($event.target).value)" aria-label="Search purchase orders" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No purchase orders found. Purchase orders will appear here when spare parts are requested." icon="cart" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('poNumber')">PO Number</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="sortable text-end" (click)="list.sort('totalAmount')">Total Amount</th>
+            <th>Maintenance Request</th>
+            <th>Requested By</th>
+            <th class="sortable" (click)="list.sort('createdAt')">Created Date</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (po of list.items(); track po.id) {
+            <tr>
+              <td><a [routerLink]="['/workshop/purchase-orders', po.id]" class="fw-semibold">{{ po.poNumber }}</a></td>
+              <td><app-status-badge [status]="po.status" [color]="color(po.status)" /></td>
+              <td class="text-end fw-semibold text-nowrap">{{ po.totalAmount | money }}</td>
+              <td>
+                @if (po.maintenanceRequestId) {
+                  <a [routerLink]="['/workshop/requests', po.maintenanceRequestId]">#{{ po.maintenanceRequestId }}</a>
+                  <small class="text-muted d-block">{{ po.vehicleRegistrationNumber }}</small>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </td>
+              <td>{{ po.createdByName }}</td>
+              <td class="text-nowrap">
+                {{ po.createdAt | date: 'MMM d, y' }}
+                <small class="text-muted d-block">{{ po.createdAt | date: 'HH:mm' }}</small>
+              </td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="['/workshop/purchase-orders', po.id]" class="btn btn-sm btn-outline-secondary me-1" title="View"><i class="bi bi-eye"></i></a>
+                @if (po.canApprove) {
+                  <button type="button" class="btn btn-sm btn-outline-success me-1" title="Approve" [disabled]="busyId() === po.id" (click)="act(po, 'approve')"><i class="bi bi-check-lg"></i></button>
+                }
+                @if (po.canReceive) {
+                  <button type="button" class="btn btn-sm btn-outline-info" title="Mark Received" [disabled]="busyId() === po.id" (click)="act(po, 'receive')"><i class="bi bi-box-arrow-in-down"></i></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

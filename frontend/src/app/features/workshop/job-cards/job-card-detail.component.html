@@ -1,0 +1,223 @@
+@if (loading() && !jobCard()) {
+  <app-loading />
+} @else if (jobCard(); as jc) {
+  <app-page-header [title]="'Job Card: ' + jc.jobCardNumber" [breadcrumbs]="[{ label: 'Job Cards', link: '/workshop/job-cards' }, { label: jc.jobCardNumber }]">
+    @if (jc.canEdit) {
+      <a [routerLink]="['/workshop/job-cards', jc.id, 'edit']" class="btn btn-warning btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+    }
+    @if (jc.canStart) {
+      <button type="button" class="btn btn-success btn-sm" [disabled]="busy()" (click)="start(jc)"><i class="bi bi-play-fill me-1"></i>Start</button>
+    }
+    @if (jc.canComplete) {
+      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="openComplete()"><i class="bi bi-check-lg me-1"></i>Complete</button>
+    }
+    @if (jc.canHold) {
+      <button type="button" class="btn btn-outline-warning btn-sm" [disabled]="busy()" (click)="hold(jc)"><i class="bi bi-pause-fill me-1"></i>On Hold</button>
+    }
+    @if (jc.canDelete) {
+      <button type="button" class="btn btn-outline-danger btn-sm" [disabled]="busy()" (click)="remove(jc)"><i class="bi bi-trash me-1"></i>Delete</button>
+    }
+  </app-page-header>
+
+  @if (jc.status === 'CREATED' || jc.status === 'ON_HOLD') {
+    @if (!jc.allRequisitionsApproved) {
+      <div class="alert alert-warning small py-2">
+        <i class="bi bi-info-circle me-1"></i>The job card can be started once all its requisitions are approved.
+      </div>
+    }
+  }
+
+  <!-- Status and priority -->
+  <div class="card mb-3">
+    <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <span class="fw-semibold">Job Card Status</span>
+      <span>
+        <app-status-badge [status]="jc.status" [color]="statusColor(jc.status)" />
+        <app-status-badge class="ms-1" [status]="jc.priority" [label]="(jc.priority | humanize) + ' Priority'" [color]="priorityColor(jc.priority)" />
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-lg-6">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Job Card #</dt>
+            <dd class="col-sm-8 fw-semibold">{{ jc.jobCardNumber }}</dd>
+            <dt class="col-sm-4">Vehicle</dt>
+            <dd class="col-sm-8">
+              {{ jc.vehicleName }}
+              @if (jc.vehicleRegistrationNumber) {
+                <div class="small text-muted">{{ jc.vehicleRegistrationNumber }}</div>
+              }
+            </dd>
+            <dt class="col-sm-4">Created</dt>
+            <dd class="col-sm-8">
+              {{ jc.createdAt | date: 'MMM d, y HH:mm' }}
+              <div class="small text-muted">by {{ jc.createdByUserName || '—' }}</div>
+            </dd>
+            @if (jc.maintenanceRequestId) {
+              <dt class="col-sm-4">Maintenance Request</dt>
+              <dd class="col-sm-8">{{ jc.maintenanceRequestTitle }} (#{{ jc.maintenanceRequestId }})</dd>
+            }
+          </dl>
+        </div>
+        <div class="col-lg-6">
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Assigned To</dt>
+            <dd class="col-sm-8">{{ jc.assignedToName || 'Unassigned' }}</dd>
+            <dt class="col-sm-4">Current Mileage</dt>
+            <dd class="col-sm-8">{{ jc.currentMileage !== null ? (jc.currentMileage | number: '1.0-0') + ' km' : 'N/A' }}</dd>
+            <dt class="col-sm-4">Status Timeline</dt>
+            <dd class="col-sm-8">
+              @if (jc.startedAt) {
+                <div>Started: {{ jc.startedAt | date: 'MMM d, y HH:mm' }}</div>
+              }
+              @if (jc.completedAt) {
+                <div>Completed: {{ jc.completedAt | date: 'MMM d, y HH:mm' }}</div>
+              }
+              @if (!jc.startedAt && !jc.completedAt) {
+                <span class="text-muted">Not started</span>
+              }
+            </dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Job details -->
+  <div class="card mb-3">
+    <div class="card-header bg-white fw-semibold">Job Details</div>
+    <div class="card-body">
+      <div class="mb-3">
+        <div class="small text-muted">Title</div>
+        <div>{{ jc.title }}</div>
+      </div>
+      <div class="mb-3">
+        <div class="small text-muted">Description</div>
+        <div style="white-space: pre-line">{{ jc.description }}</div>
+      </div>
+      @if (jc.diagnosis) {
+        <div class="mb-3">
+          <div class="small text-muted">Diagnosis</div>
+          <div style="white-space: pre-line">{{ jc.diagnosis }}</div>
+        </div>
+      }
+      @if (jc.workSummary) {
+        <div class="mb-3">
+          <div class="small text-muted">Work Summary</div>
+          <div style="white-space: pre-line">{{ jc.workSummary }}</div>
+        </div>
+      }
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-lg-3">
+          <div class="small text-muted">Estimated Cost</div>
+          <div>{{ jc.estimatedCost !== null ? (jc.estimatedCost | money) : 'Not specified' }}</div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="small text-muted">Actual Cost</div>
+          <div>{{ jc.actualCost !== null ? (jc.actualCost | money) : 'Not yet recorded' }}</div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="small text-muted">Estimated Hours</div>
+          <div>{{ jc.estimatedHours !== null ? jc.estimatedHours + ' hours' : 'Not specified' }}</div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="small text-muted">Actual Hours</div>
+          <div>{{ jc.actualHours !== null ? jc.actualHours + ' hours' : 'Not yet recorded' }}</div>
+        </div>
+      </div>
+      @if (jc.notes) {
+        <div>
+          <div class="small text-muted">Notes</div>
+          <div style="white-space: pre-line">{{ jc.notes }}</div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Requisition lists -->
+  <div class="card">
+    <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <span class="fw-semibold">Requisition Lists ({{ jc.requisitions?.length ?? 0 }})</span>
+      @if (jc.canAddRequisition) {
+        <a class="btn btn-sm btn-primary" routerLink="/workshop/requisitions/new" [queryParams]="{ jobCardId: jc.id }"><i class="bi bi-plus-lg me-1"></i>Add Requisition</a>
+      }
+    </div>
+    @if (jc.requisitions?.length) {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Requisition #</th>
+              <th>Items</th>
+              <th class="text-end">Total Amount</th>
+              <th>Status</th>
+              <th class="table-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of jc.requisitions; track r.id) {
+              <tr>
+                <td class="fw-semibold">{{ r.requisitionNumber }}</td>
+                <td>{{ r.itemCount }} items</td>
+                <td class="text-end">{{ r.totalAmount | money }}</td>
+                <td><app-status-badge [status]="r.status" [label]="requisitionLabel(r.status)" [color]="requisitionColor(r.status)" /></td>
+                <td class="table-actions">
+                  <a [routerLink]="['/workshop/requisitions', r.id]" class="btn btn-sm btn-outline-primary">View</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-empty-state message="No requisitions created yet." icon="list-check">
+        @if (jc.canAddRequisition) {
+          <a class="btn btn-sm btn-primary" routerLink="/workshop/requisitions/new" [queryParams]="{ jobCardId: jc.id }">Create First Requisition</a>
+        }
+      </app-empty-state>
+    }
+  </div>
+
+  <!-- Complete modal -->
+  <app-modal [open]="completeOpen()" title="Complete Job Card" (closed)="completeOpen.set(false)">
+    <form [formGroup]="completeForm" id="completeJobCardForm" (ngSubmit)="submitComplete(jc)" novalidate>
+      <div class="mb-3">
+        <label class="form-label required" for="jc-work-summary">Work Summary</label>
+        <textarea id="jc-work-summary" class="form-control" rows="4" formControlName="workSummary"></textarea>
+        <app-field-error [control]="completeForm.controls.workSummary" label="Work summary" [server]="serverErrors()['workSummary']" [tick]="tick()" />
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-6">
+          <label class="form-label" for="jc-actual-cost">Actual Cost (TZS)</label>
+          <input id="jc-actual-cost" type="number" min="0" step="0.01" class="form-control" formControlName="actualCost" />
+          <app-field-error [control]="completeForm.controls.actualCost" label="Actual cost" [server]="serverErrors()['actualCost']" [tick]="tick()" />
+        </div>
+        <div class="col-6">
+          <label class="form-label" for="jc-actual-hours">Actual Hours</label>
+          <input id="jc-actual-hours" type="number" min="0" step="1" class="form-control" formControlName="actualHours" />
+          <app-field-error [control]="completeForm.controls.actualHours" label="Actual hours" [server]="serverErrors()['actualHours']" [tick]="tick()" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label" for="jc-complete-notes">Additional Notes</label>
+        <textarea id="jc-complete-notes" class="form-control" rows="3" formControlName="notes"></textarea>
+      </div>
+    </form>
+    <ng-container footer>
+      <button type="button" class="btn btn-light" (click)="completeOpen.set(false)">Cancel</button>
+      <button type="submit" form="completeJobCardForm" class="btn btn-primary" [disabled]="busy()">
+        @if (busy()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        } @else {
+          <i class="bi bi-check-lg me-1"></i>
+        }
+        Mark as Completed
+      </button>
+    </ng-container>
+  </app-modal>
+} @else {
+  <app-empty-state message="Job card not found." icon="clipboard-x">
+    <a routerLink="/workshop/job-cards" class="btn btn-sm btn-primary">Back to Job Cards</a>
+  </app-empty-state>
+}

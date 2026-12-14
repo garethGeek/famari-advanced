@@ -1,0 +1,117 @@
+<app-page-header
+  [title]="isEdit() ? 'Edit Job Card: ' + (jobCard()?.jobCardNumber ?? '') : 'Create Job Card'"
+  [breadcrumbs]="
+    isEdit()
+      ? [{ label: 'Job Cards', link: '/workshop/job-cards' }, { label: jobCard()?.jobCardNumber ?? '…', link: ['/workshop/job-cards', id()] }, { label: 'Edit' }]
+      : [{ label: 'Job Cards', link: '/workshop/job-cards' }, { label: 'Create' }]
+  "
+/>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <div class="card">
+    <div class="card-header bg-white fw-semibold">Job Card Details</div>
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="form-label required" for="jc-vehicle">Vehicle</label>
+            <select id="jc-vehicle" class="form-select" formControlName="vehicleId">
+              <option [ngValue]="null">Select Vehicle</option>
+              @for (v of vehicles(); track v.id) {
+                <option [ngValue]="v.id">{{ v.name }}@if (v.code) { ({{ v.code }})}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label required" for="jc-priority">Priority</label>
+            <select id="jc-priority" class="form-select" formControlName="priority">
+              @for (p of priorities; track p) {
+                <option [ngValue]="p">{{ p | humanize }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.priority" label="Priority" [server]="serverErrors()['priority']" [tick]="tick()" />
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label" for="jc-technician">Assigned Technician</label>
+            <select id="jc-technician" class="form-select" formControlName="assignedToId">
+              <option [ngValue]="null">- Select Technician -</option>
+              @for (e of employees(); track e.id) {
+                <option [ngValue]="e.id">{{ e.name }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.assignedToId" label="Technician" [server]="serverErrors()['assignedToId']" [tick]="tick()" />
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="form-label required" for="jc-title">Title</label>
+            <input id="jc-title" class="form-control" formControlName="title" maxlength="255" />
+            <app-field-error [control]="form.controls.title" label="Title" [server]="serverErrors()['title']" [tick]="tick()" />
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label" for="jc-hours">Estimated Hours</label>
+            <input id="jc-hours" type="number" min="0" step="1" class="form-control" formControlName="estimatedHours" placeholder="0" />
+            <app-field-error [control]="form.controls.estimatedHours" label="Estimated hours" [server]="serverErrors()['estimatedHours']" [tick]="tick()" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label" for="jc-cost">Estimated Cost (TZS)</label>
+            <input id="jc-cost" type="number" min="0" step="0.01" class="form-control" formControlName="estimatedCost" placeholder="0.00" />
+            <app-field-error [control]="form.controls.estimatedCost" label="Estimated cost" [server]="serverErrors()['estimatedCost']" [tick]="tick()" />
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label" for="jc-mileage">Current Mileage</label>
+            <input id="jc-mileage" type="number" min="0" step="1" class="form-control" formControlName="currentMileage" placeholder="0" />
+            <app-field-error [control]="form.controls.currentMileage" label="Current mileage" [server]="serverErrors()['currentMileage']" [tick]="tick()" />
+          </div>
+
+          @if (defaults(); as d) {
+            <div class="col-12">
+              <span class="form-label d-block">Maintenance Request</span>
+              <div class="form-control-plaintext">
+                <i class="bi bi-tools me-1"></i>{{ d.maintenanceRequestTitle }} (#{{ d.maintenanceRequestId }})
+              </div>
+            </div>
+          }
+          @if (jobCard()?.maintenanceRequestId) {
+            <div class="col-12">
+              <span class="form-label d-block">Maintenance Request</span>
+              <div class="form-control-plaintext">
+                <i class="bi bi-tools me-1"></i>{{ jobCard()?.maintenanceRequestTitle }} (#{{ jobCard()?.maintenanceRequestId }})
+              </div>
+            </div>
+          }
+
+          <div class="col-12">
+            <label class="form-label required" for="jc-description">Description</label>
+            <textarea id="jc-description" class="form-control" rows="4" formControlName="description"></textarea>
+            <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="jc-diagnosis">{{ isEdit() ? 'Diagnosis' : 'Initial Diagnosis' }}</label>
+            <textarea id="jc-diagnosis" class="form-control" rows="3" formControlName="diagnosis"></textarea>
+            <app-field-error [control]="form.controls.diagnosis" label="Diagnosis" [server]="serverErrors()['diagnosis']" [tick]="tick()" />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="jc-notes">Notes</label>
+            <textarea id="jc-notes" class="form-control" rows="3" formControlName="notes"></textarea>
+            <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            } @else {
+              <i class="bi bi-save me-1"></i>
+            }
+            {{ isEdit() ? 'Update Job Card' : 'Create Job Card' }}
+          </button>
+          <a class="btn btn-light" [routerLink]="isEdit() ? ['/workshop/job-cards', id()] : ['/workshop/job-cards']"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+}

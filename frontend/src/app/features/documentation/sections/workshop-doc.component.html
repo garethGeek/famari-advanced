@@ -1,0 +1,61 @@
+<h2>Workshop &amp; Maintenance</h2>
+<p class="lead">Plan maintenance, handle repair requests from start to finish and control the parts and purchases the workshop needs, so vehicles spend less time off the road.</p>
+
+<h3>Maintenance Request Workflow</h3>
+<div class="row g-3 text-center mb-2">
+  <div class="col-6 col-md-3">
+    <i class="bi bi-exclamation-triangle fs-2 text-warning d-block"></i>
+    <h4 class="mt-2">1. Request</h4>
+    <p class="small text-muted">A problem is reported and a maintenance request is created (<em>Pending</em>).</p>
+  </div>
+  <div class="col-6 col-md-3">
+    <i class="bi bi-search fs-2 text-info d-block"></i>
+    <h4 class="mt-2">2. Inspection</h4>
+    <p class="small text-muted">A technician inspects the vehicle and requests spare parts if needed (<em>Inspecting</em>, <em>Parts requested</em>).</p>
+  </div>
+  <div class="col-6 col-md-3">
+    <i class="bi bi-wrench fs-2 text-primary d-block"></i>
+    <h4 class="mt-2">3. Repair</h4>
+    <p class="small text-muted">Parts are approved and issued and the work is done (<em>Approved</em>, <em>In progress</em>).</p>
+  </div>
+  <div class="col-6 col-md-3">
+    <i class="bi bi-check-circle fs-2 text-success d-block"></i>
+    <h4 class="mt-2">4. Completed</h4>
+    <p class="small text-muted">The vehicle is checked and returned to service (<em>Completed</em>).</p>
+  </div>
+</div>
+<p>Requests are in <a routerLink="/workshop/requests">Workshop → Maintenance Requests</a>. A request can be <em>Cancelled</em> at any step before completion.</p>
+
+<h3>Maintenance Types and Priorities</h3>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Type</th><th>When</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="badge text-bg-info">Preventive</span></td><td>Planned</td><td>Service work that prevents breakdowns</td></tr>
+      <tr><td><span class="badge text-bg-success">Routine</span></td><td>Regular</td><td>Standard checks and servicing</td></tr>
+      <tr><td><span class="badge text-bg-warning">Corrective</span></td><td>When needed</td><td>Fixing a known fault</td></tr>
+      <tr><td><span class="badge text-bg-danger">Emergency</span></td><td>Immediately</td><td>Breakdowns and safety-critical repairs</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Requests carry a priority of Low, Medium, High or Urgent. <a routerLink="/workshop/schedules">Maintenance Schedules</a> plan future work (priority Normal, High or Urgent) and <a routerLink="/workshop/maintenance">Maintenance Records</a> keep the history and cost of work done.</p>
+
+<h3>Job Cards</h3>
+<p>A job card describes a piece of work on a vehicle: title, description and priority, the employee assigned, the diagnosis and work summary, estimated and actual cost and hours, and the requisitions raised for it. It can be opened from a maintenance request. Create one from <a routerLink="/workshop/job-cards/new">Workshop → New Job Card</a>. Job cards move through <em>Created</em>, <em>In progress</em>, <em>On hold</em>, <em>Completed</em> or <em>Cancelled</em>.</p>
+
+<h3>Requisitions (Two-Level Approval)</h3>
+<ol>
+  <li>A requisition lists the items or services needed. It starts as a <em>Draft</em> and is <em>Submitted</em> when ready.</li>
+  <li>A manager approves or rejects it in the <a routerLink="/workshop/requisitions/manager-queue">Manager Queue</a>.</li>
+  <li>The head of department gives the final approval in the <a routerLink="/workshop/requisitions/head-queue">Head Queue</a>.</li>
+  <li>An approved requisition is marked <em>Completed</em> once the items are supplied. Lines can be picked from the inventory item list.</li>
+</ol>
+
+<h3>Spare Parts and Purchase Orders</h3>
+<ul>
+  <li><a routerLink="/workshop/spare-parts">Spare Parts</a> keep the stock quantity and a minimum stock level for each part; parts at or below the minimum need reordering.</li>
+  <li><a routerLink="/workshop/purchase-orders">Purchase Orders</a> buy parts from suppliers and move through <em>Pending</em>, <em>Approved</em>, <em>Ordered</em> and <em>Received</em> (or <em>Cancelled</em>).</li>
+  <li>Parts approval and parts shortage SMS alerts can be enabled in <a routerLink="/settings/sms">Settings → SMS</a>.</li>
+</ul>

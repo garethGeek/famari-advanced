@@ -1,0 +1,116 @@
+<app-page-header title="Trips Management" [breadcrumbs]="[{ label: 'Trips' }]">
+  <a routerLink="/trips/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Create New Trip</a>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input
+          type="search"
+          class="form-control"
+          placeholder="Search route, vehicle, driver or customer"
+          (input)="list.search($any($event.target).value)"
+          aria-label="Search trips"
+        />
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s | humanize }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="input-group">
+          <span class="input-group-text small">From</span>
+          <input type="date" class="form-control" (change)="list.setFilter('from', $any($event.target).value)" aria-label="Departure from" />
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="input-group">
+          <span class="input-group-text small">To</span>
+          <input type="date" class="form-control" (change)="list.setFilter('to', $any($event.target).value)" aria-label="Departure to" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No trips found. Create your first trip to get started." icon="truck">
+      <a routerLink="/trips/new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Create New Trip</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('id')">Trip ID</th>
+            <th>Vehicle</th>
+            <th>Driver</th>
+            <th>Customer</th>
+            <th>Route</th>
+            <th class="sortable" (click)="list.sort('departureTime')">Departure Date</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="sortable text-end" (click)="list.sort('totalCost')">Cost</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of list.items(); track t.id) {
+            <tr>
+              <td><a [routerLink]="['/trips', t.id]" class="fw-semibold text-decoration-none">{{ t.tripNumber }}</a></td>
+              <td>
+                @if (t.vehicleId) {
+                  <span class="badge text-bg-info">{{ t.vehicleRegistrationNumber }}</span>
+                  <div class="small text-muted">{{ t.vehicleName }}</div>
+                } @else {
+                  <span class="text-muted">Not assigned</span>
+                }
+              </td>
+              <td>
+                @if (t.driverId) {
+                  {{ t.driverName }}
+                  <div class="small text-muted">{{ t.driverPhone }}</div>
+                } @else {
+                  <span class="text-muted">Not assigned</span>
+                }
+              </td>
+              <td>
+                @if (t.customerId) {
+                  <span class="fw-semibold">{{ t.customerName }}</span>
+                  <div class="small text-muted">{{ t.customerType | humanize }}</div>
+                } @else {
+                  <span class="text-muted">No customer</span>
+                }
+              </td>
+              <td class="small">
+                <div><span class="fw-semibold">From:</span> {{ t.origin }}</div>
+                <div><span class="fw-semibold">To:</span> {{ t.destination }}</div>
+              </td>
+              <td class="small">{{ t.departureTime | date: 'MMM d, y HH:mm' }}</td>
+              <td>
+                <app-status-badge [status]="t.status" />
+                @if (t.overdue) {
+                  <span class="badge text-bg-danger ms-1">Overdue</span>
+                }
+              </td>
+              <td class="text-end fw-semibold">{{ t.totalCost | money }}</td>
+              <td class="table-actions">
+                <a [routerLink]="['/trips', t.id]" class="btn btn-sm btn-outline-primary me-1" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="['/trips', t.id, 'edit']" class="btn btn-sm btn-outline-info me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(t)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

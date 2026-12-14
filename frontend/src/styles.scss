@@ -1,0 +1,90 @@
+/* Global styles. Component styles stay in their components. */
+:root {
+  --famari-sidebar-bg: #1b2a3a;
+  --famari-sidebar-fg: #a7b1c2;
+  --famari-accent: #1ab394;
+  --bs-body-bg: #f3f4f7;
+  --bs-body-font-size: 0.925rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--famari-accent);
+  --bs-btn-border-color: var(--famari-accent);
+  --bs-btn-hover-bg: #18a689;
+  --bs-btn-hover-border-color: #18a689;
+  --bs-btn-active-bg: #169a7f;
+  --bs-btn-active-border-color: #169a7f;
+  --bs-btn-disabled-bg: var(--famari-accent);
+  --bs-btn-disabled-border-color: var(--famari-accent);
+}
+
+.card {
+  border-color: #e7eaec;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.card-header {
+  background: #fff;
+  font-weight: 600;
+}
+
+.table > :not(caption) > * > * {
+  vertical-align: middle;
+}
+
+.table thead th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--bs-secondary-color);
+  white-space: nowrap;
+}
+
+.table-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.app-map {
+  width: 100%;
+  z-index: 0;
+}
+
+.form-label.required::after {
+  content: ' *';
+  color: var(--bs-danger);
+}
+
+.detail-list dt {
+  font-weight: 500;
+  color: var(--bs-secondary-color);
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+@media print {
+  .app-sidebar,
+  .app-topbar,
+  .app-footer,
+  .no-print {
+    display: none !important;
+  }
+}

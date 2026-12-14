@@ -1,0 +1,113 @@
+# Famari Advanced - main configuration.
+# Values in ${...} can be overridden with environment variables.
+server:
+  port: ${SERVER_PORT:8090}   # 8080 is taken by GeoServer on this machine
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: famari-advanced
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/famari}
+    username: ${FAMARI_DB_USERNAME:postgres}
+    password: ${FAMARI_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: ${APP_TIMEZONE:Africa/Dar_es_Salaam}
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 50
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: always
+    time-zone: ${APP_TIMEZONE:Africa/Dar_es_Salaam}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@famari.co.tz}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      access-token-minutes: ${JWT_ACCESS_MINUTES:480}
+      refresh-token-days: ${JWT_REFRESH_DAYS:7}
+    max-failed-attempts: 5
+    lock-minutes: 15
+    require-verified-email: true
+    allow-registration: ${ALLOW_REGISTRATION:true}
+    password-reset-minutes: 60
+    email-verification-minutes: 60
+    # GPS devices post positions without a user token (see tracking module)
+    public-paths:
+      - /api/v1/tracking/gps-data
+  sms:
+    base-url: ${OVAL_SMS_BASE_URL:https://ovalbsms.co.tz/api/send-sms}
+    username: ${OVAL_SMS_USERNAME:}
+    password: ${OVAL_SMS_PASSWORD:}
+    token: ${OVAL_SMS_TOKEN:}
+    sender-id: ${OVAL_SMS_SENDER_ID:FAMARI}
+    timeout-seconds: 10
+    bulk-timeout-seconds: 30
+  seed:
+    admin:
+      name: ${ADMIN_NAME:Admin User}
+      email: ${ADMIN_EMAIL:admin@famari.com}
+      password: ${FAMARI_ADMIN_PASSWORD:}
+  # GPS tracking (tracking-module TrackingProperties)
+  tracking:
+    online-window-minutes: 10        # a device is "online" if it reported within this window
+    offline-sweep-ms: 60000          # how often quiet devices are marked offline
+    max-history-days: 7              # longest GPS history range one request may ask for
+    max-report-days: 366
+    # Fuel cost on the tracking reports. PHP used a flat 1.50 USD per litre.
+    fuel-price-currency: ${TRACKING_FUEL_CURRENCY:USD}
+    default-fuel-price: ${TRACKING_DEFAULT_FUEL_PRICE:1.50}
+  # ZKTeco biometric devices (hr-module ZktecoProperties). The server needs TCP access to each device (port 4370).
+  zkteco:
+    connect-timeout-ms: 5000
+    read-timeout-ms: 10000
+    comm-key: ${ZKTECO_COMM_KEY:0}
+    # Automatic attendance pull, e.g. "0 */30 * * * *" (every 30 minutes). "-" turns it off (default, as in PHP).
+    sync-cron: ${ZKTECO_SYNC_CRON:-}
+    sync-default-days: 30
+
+logging:
+  level:
+    root: INFO
+    com.famari: INFO

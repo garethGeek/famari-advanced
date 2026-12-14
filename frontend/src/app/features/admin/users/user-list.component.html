@@ -1,0 +1,145 @@
+<app-page-header title="User Management" [breadcrumbs]="[{ label: 'Admin' }, { label: 'Users' }]">
+  <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-person-plus me-1"></i>Add user</button>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input type="search" class="form-control" placeholder="Search name or email" (input)="list.search($any($event.target).value)" aria-label="Search users" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('role', $any($event.target).value)" aria-label="Filter by role">
+          <option value="">All roles</option>
+          @for (r of roles(); track r.id) {
+            <option [value]="r.name">{{ r.displayName }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" (change)="list.setFilter('enabled', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          <option value="true">Enabled</option>
+          <option value="false">Disabled</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No users found." icon="people" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="sortable" (click)="list.sort('name')">Name</th>
+            <th class="sortable" (click)="list.sort('email')">Email</th>
+            <th>Roles</th>
+            <th>Status</th>
+            <th class="sortable" (click)="list.sort('lastLoginAt')">Last sign-in</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of list.items(); track u.id; let i = $index) {
+            <tr>
+              <td class="text-muted">{{ list.rowNumber(i) }}</td>
+              <td class="fw-semibold">{{ u.name }} @if (isSelf(u)) { <span class="badge text-bg-light border">You</span> }</td>
+              <td>{{ u.email }}</td>
+              <td>
+                @for (r of u.roles; track r.id) {
+                  <span class="badge text-bg-light border me-1">{{ r.displayName }}</span>
+                }
+              </td>
+              <td>
+                <span class="badge" [class]="u.enabled ? 'badge text-bg-success' : 'badge text-bg-secondary'">{{ u.enabled ? 'Enabled' : 'Disabled' }}</span>
+                @if (u.locked) {
+                  <span class="badge text-bg-danger ms-1">Locked</span>
+                }
+                @if (!u.emailVerified) {
+                  <span class="badge text-bg-warning ms-1">Unverified</span>
+                }
+              </td>
+              <td class="small text-muted">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'short') : 'Never' }}</td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="openEdit(u)" title="Edit"><i class="bi bi-pencil"></i></button>
+                @if (u.locked) {
+                  <button type="button" class="btn btn-sm btn-outline-warning me-1" (click)="unlock(u)" title="Unlock"><i class="bi bi-unlock"></i></button>
+                }
+                @if (!isSelf(u)) {
+                  <button type="button" class="btn btn-sm me-1" [class]="u.enabled ? 'btn btn-sm me-1 btn-outline-secondary' : 'btn btn-sm me-1 btn-outline-success'" (click)="toggleEnabled(u)" [title]="u.enabled ? 'Disable' : 'Enable'">
+                    <i class="bi" [class]="u.enabled ? 'bi bi-slash-circle' : 'bi bi-check-circle'"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(u)" title="Delete"><i class="bi bi-trash"></i></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit user' : 'Add user'" size="lg" (closed)="formOpen.set(false)">
+  <form [formGroup]="form" id="userForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label required" for="u-name">Name</label>
+        <input id="u-name" class="form-control" formControlName="name" />
+        <app-field-error [control]="form.controls.name" label="Name" [server]="serverErrors()['name']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label required" for="u-email">Email</label>
+        <input id="u-email" type="email" class="form-control" formControlName="email" />
+        <app-field-error [control]="form.controls.email" label="Email" [server]="serverErrors()['email']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" [class.required]="!editing()" for="u-password">Password</label>
+        <input id="u-password" type="password" class="form-control" formControlName="password" autocomplete="new-password" />
+        <div class="form-text">{{ editing() ? 'Leave blank to keep the current password. ' : '' }}{{ hint }} The user must change it at first sign-in.</div>
+        <app-field-error [control]="form.controls.password" label="Password" [server]="serverErrors()['password']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="u-password2">Confirm password</label>
+        <input id="u-password2" type="password" class="form-control" formControlName="passwordConfirmation" autocomplete="new-password" />
+        <app-field-error [control]="form.controls.passwordConfirmation" label="Confirmation" [tick]="tick()" />
+      </div>
+      <div class="col-12">
+        <span class="form-label d-block">Roles</span>
+        <div class="row g-2">
+          @for (r of roles(); track r.id) {
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" [id]="'role-' + r.id" [checked]="form.controls.roleIds.value.includes(r.id)" (change)="toggleRole(r.id, $any($event.target).checked)" />
+                <label class="form-check-label" [for]="'role-' + r.id">
+                  {{ r.displayName }} <span class="text-muted small">— {{ r.description }}</span>
+                </label>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="form-text">No role selected: the user gets the default role (Operations User).</div>
+        @if (serverErrors()['roleIds']) {
+          <div class="invalid-feedback d-block">{{ serverErrors()['roleIds'] }}</div>
+        }
+      </div>
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn btn-light" (click)="formOpen.set(false)">Cancel</button>
+    <button type="submit" form="userForm" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      Save
+    </button>
+  </ng-container>
+</app-modal>

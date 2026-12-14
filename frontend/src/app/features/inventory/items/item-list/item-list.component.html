@@ -1,0 +1,106 @@
+<app-page-header title="Inventory Items" [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Items' }]">
+  <a routerLink="/inventory/movements/new" class="btn btn-outline-secondary"><i class="bi bi-arrow-left-right me-1"></i>Record movement</a>
+  <a routerLink="/inventory/items/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Item</a>
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Total items" [value]="stats()?.totalItems ?? '—'" icon="box-seam" color="primary" [note]="stats() ? stats()!.activeItems + ' active' : ''" />
+  </div>
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Low stock (at or below minimum)" [value]="stats()?.lowStockItems ?? '—'" icon="exclamation-triangle" color="warning" />
+  </div>
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Out of stock" [value]="stats()?.outOfStockItems ?? '—'" icon="x-octagon" color="danger" />
+  </div>
+  <div class="col-6 col-xl-3">
+    <app-stat-card label="Stock value" [value]="stats() ? (stats()!.totalStockValue | money) : '—'" icon="cash-stack" color="success" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Items List</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search code, name, category or location" (input)="list.search($any($event.target).value)" aria-label="Search items" />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('category', $any($event.target).value)" aria-label="Filter by category">
+          <option value="">All categories</option>
+          @for (c of categories(); track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('stockLevel', $any($event.target).value)" aria-label="Filter by stock level">
+          <option value="">Any stock level</option>
+          @for (l of stockLevels; track l.value) {
+            <option [value]="l.value">{{ l.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No items found." icon="box-seam">
+      <a routerLink="/inventory/items/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Item</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-striped table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('sku')">Item Code</th>
+            <th class="sortable" (click)="list.sort('name')">Item Name</th>
+            <th class="sortable text-end" (click)="list.sort('quantityInStock')">Quantity</th>
+            <th class="sortable text-end" (click)="list.sort('unitPrice')">Unit Price</th>
+            <th class="sortable" (click)="list.sort('category')">Category</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of list.items(); track item.id) {
+            <tr>
+              <td class="text-nowrap">{{ item.sku }}</td>
+              <td>
+                <a [routerLink]="['/inventory/items', item.id]" class="fw-semibold text-decoration-none">{{ item.name }}</a>
+                @if (item.location) {
+                  <div class="small text-muted">{{ item.location }}</div>
+                }
+              </td>
+              <td class="text-end text-nowrap">
+                {{ item.quantityInStock }} {{ item.unitOfMeasure }}
+                <div><app-status-badge [status]="item.stockLevel" [color]="levelColor(item.stockLevel)" /></div>
+              </td>
+              <td class="text-end text-nowrap">{{ item.unitPrice | money }}</td>
+              <td>{{ item.category || 'N/A' }}</td>
+              <td><app-status-badge [status]="item.status" [color]="statusColor(item.status)" /></td>
+              <td class="table-actions">
+                <a [routerLink]="['/inventory/items', item.id]" class="btn btn-sm btn-outline-secondary me-1" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="['/inventory/items', item.id, 'edit']" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(item)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

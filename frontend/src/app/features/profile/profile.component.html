@@ -1,0 +1,84 @@
+<app-page-header title="Profile" [breadcrumbs]="[{ label: 'Profile' }]" />
+
+@if (mustChange) {
+  <div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-1"></i>
+    You must change your password before you continue.
+  </div>
+}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Profile information</div>
+      <div class="card-body">
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+          <div class="mb-3">
+            <label class="form-label required" for="name">Name</label>
+            <input id="name" class="form-control" formControlName="name" />
+            <app-field-error [control]="profileForm.controls.name" label="Name" [server]="profileErrors()['name']" [tick]="tick()" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="email">Email</label>
+            <input id="email" type="email" class="form-control" formControlName="email" />
+            <div class="form-text">Changing your email requires verifying the new address.</div>
+            <app-field-error [control]="profileForm.controls.email" label="Email" [server]="profileErrors()['email']" [tick]="tick()" />
+          </div>
+          <button class="btn btn-primary" type="submit" [disabled]="savingProfile()">Save</button>
+        </form>
+        @if (auth.user(); as u) {
+          <hr />
+          <dl class="row small mb-0 detail-list">
+            <dt class="col-5">Roles</dt>
+            <dd class="col-7">
+              @for (r of u.roles; track r.id) {
+                <span class="badge text-bg-light border me-1">{{ r.displayName }}</span>
+              }
+            </dd>
+            <dt class="col-5">Last sign-in</dt>
+            <dd class="col-7">{{ u.lastLoginAt ? (u.lastLoginAt | date: 'medium') : '—' }}</dd>
+            <dt class="col-5">Member since</dt>
+            <dd class="col-7">{{ u.createdAt | date: 'mediumDate' }}</dd>
+          </dl>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Change password</div>
+      <div class="card-body">
+        <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+          <div class="mb-3">
+            <label class="form-label required" for="currentPassword">Current password</label>
+            <input id="currentPassword" type="password" class="form-control" formControlName="currentPassword" autocomplete="current-password" />
+            <app-field-error [control]="passwordForm.controls.currentPassword" label="Current password" [server]="passwordErrors()['currentPassword']" [tick]="tick()" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="newPassword">New password</label>
+            <input id="newPassword" type="password" class="form-control" formControlName="password" autocomplete="new-password" />
+            <div class="form-text">{{ hint }}</div>
+            <app-field-error [control]="passwordForm.controls.password" label="Password" [server]="passwordErrors()['password']" [tick]="tick()" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label required" for="passwordConfirmation">Confirm new password</label>
+            <input id="passwordConfirmation" type="password" class="form-control" formControlName="passwordConfirmation" autocomplete="new-password" />
+            <app-field-error [control]="passwordForm.controls.passwordConfirmation" label="Confirmation" [tick]="tick()" />
+          </div>
+          <button class="btn btn-primary" type="submit" [disabled]="savingPassword()">Change password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card border-danger-subtle">
+      <div class="card-header text-danger">Delete account</div>
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <p class="mb-0 text-muted small">Deleting your account removes your sign-in permanently.</p>
+        <button type="button" class="btn btn-outline-danger" (click)="deleteAccount()">Delete account</button>
+      </div>
+    </div>
+  </div>
+</div>

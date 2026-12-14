@@ -1,0 +1,105 @@
+<div class="no-print d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+  <a [routerLink]="['/finance/invoices', id()]" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Invoice</a>
+  <div class="d-flex gap-2">
+    <a [routerLink]="['/finance/invoices', id(), 'print-compact']" class="btn btn-outline-secondary"><i class="bi bi-file-earmark me-1"></i>Compact</a>
+    <button type="button" class="btn btn-success" (click)="loader.print()" [disabled]="!loader.invoice()"><i class="bi bi-printer me-1"></i>Print Invoice</button>
+  </div>
+</div>
+
+@if (loader.loading()) {
+  <app-loading />
+} @else if (loader.invoice(); as inv) {
+  <div class="card invoice-sheet">
+    <div class="card-body p-4 p-md-5">
+      <div class="row mb-4">
+        <div class="col-7">
+          <h1 class="h3 company-name mb-1">{{ company.name }}</h1>
+          <div class="small">{{ company.tagline }}</div>
+          <div class="small text-muted">{{ company.address }}<br />Phone: {{ company.phone }}<br />Email: {{ company.email }}</div>
+        </div>
+        <div class="col-5 text-end">
+          <h2 class="h3 mb-2">INVOICE</h2>
+          <div class="small">
+            <strong>Invoice #:</strong> {{ inv.invoiceNumber }}<br />
+            <strong>Date:</strong> {{ inv.invoiceDate | date: 'MMM d, y' }}<br />
+            <strong>Due Date:</strong> {{ inv.dueDate | date: 'MMM d, y' }}<br />
+            <strong>Status:</strong> <app-status-badge [status]="inv.status" />
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-4">
+        <div class="col-6">
+          <div class="section-title">Bill To</div>
+          @if (inv.customer; as c) {
+            <strong>{{ c.name }}</strong><br />
+            @if (c.address) { {{ c.address }}<br /> }
+            @if (c.city || c.postalCode) { {{ c.city }} {{ c.postalCode }}<br /> }
+            @if (c.phone) { Phone: {{ c.phone }}<br /> }
+            @if (c.email) { Email: {{ c.email }} }
+          } @else {
+            <span class="text-muted">N/A</span>
+          }
+        </div>
+        @if (inv.trip || inv.order) {
+          <div class="col-6">
+            <div class="section-title">Service Details</div>
+            @if (inv.trip; as t) {
+              {{ t.label }}<br />
+              From: {{ t.origin ?? 'N/A' }}<br />
+              To: {{ t.destination ?? 'N/A' }}<br />
+              @if (t.departureTime) { Date: {{ t.departureTime | date: 'MMM d, y' }}<br /> }
+            }
+            @if (inv.order; as o) { Order #{{ o.orderNumber }} }
+          </div>
+        }
+      </div>
+
+      <table class="table table-bordered mb-4">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 50%">Description</th>
+            <th style="width: 15%" class="text-center">Quantity</th>
+            <th style="width: 15%" class="text-end">Unit Price</th>
+            <th style="width: 20%" class="text-end">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of inv.lineItems ?? []; track l.id) {
+            <tr>
+              <td><strong>{{ l.description }}</strong></td>
+              <td class="text-center">{{ l.quantity | number: '1.0-2' }}</td>
+              <td class="text-end text-nowrap">{{ l.unitPrice | money: inv.currency }}</td>
+              <td class="text-end text-nowrap">{{ l.totalAmount | money: inv.currency }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="text-center text-muted py-3">No items found for this invoice.</td></tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="totals mb-4">
+        <div class="d-flex justify-content-between py-1"><span>Subtotal:</span><span>{{ inv.subtotal | money: inv.currency }}</span></div>
+        @if (inv.taxAmount > 0) { <div class="d-flex justify-content-between py-1"><span>Tax:</span><span>{{ inv.taxAmount | money: inv.currency }}</span></div> }
+        @if (inv.discountAmount > 0) { <div class="d-flex justify-content-between py-1"><span>Discount:</span><span>−{{ inv.discountAmount | money: inv.currency }}</span></div> }
+        <div class="d-flex justify-content-between py-2 fw-bold grand-total"><span>Total Amount:</span><span>{{ inv.totalAmount | money: inv.currency }}</span></div>
+        @if (inv.amountPaid > 0) {
+          <div class="d-flex justify-content-between py-1"><span>Amount Paid:</span><span>{{ inv.amountPaid | money: inv.currency }}</span></div>
+          <div class="d-flex justify-content-between py-1 fw-semibold"><span>Amount Due:</span><span>{{ inv.amountDue | money: inv.currency }}</span></div>
+        }
+      </div>
+
+      @if (inv.paymentTerms) {
+        <div class="mb-3"><div class="section-title">Payment Terms</div>{{ termsLabel(inv.paymentTerms) }}</div>
+      }
+      @if (inv.notes) {
+        <div class="mb-3"><div class="section-title">Notes</div><div style="white-space: pre-line">{{ inv.notes }}</div></div>
+      }
+
+      <div class="text-center text-muted small mt-5 pt-3 border-top">
+        <p class="mb-1">Thank you for your business!</p>
+        <p class="mb-0">This invoice was generated on {{ loader.printedAt | date: "MMM d, y 'at' h:mm a" }}</p>
+      </div>
+    </div>
+  </div>
+}

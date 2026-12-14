@@ -1,0 +1,81 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label required" for="sms-url">API Base URL</label>
+      <input id="sms-url" type="url" class="form-control" formControlName="baseUrl" placeholder="https://ovalbsms.co.tz/api/send-sms" />
+      <app-field-error [control]="form.controls.baseUrl" label="API base URL" [server]="serverErrors()['baseUrl']" [tick]="tick()" />
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="sms-password">Password</label>
+      <input
+        id="sms-password"
+        type="password"
+        class="form-control"
+        formControlName="password"
+        autocomplete="new-password"
+        [placeholder]="settings().hasPassword ? '•••••••• (saved, leave blank to keep)' : 'Not set'"
+      />
+      <app-field-error [control]="form.controls.password" label="Password" [server]="serverErrors()['password']" [tick]="tick()" />
+    </div>
+    <div class="col-md-6">
+      <label class="form-label required" for="sms-username">Username</label>
+      <input id="sms-username" class="form-control" formControlName="username" autocomplete="off" />
+      <app-field-error [control]="form.controls.username" label="Username" [server]="serverErrors()['username']" [tick]="tick()" />
+    </div>
+    <div class="col-md-6">
+      <label class="form-label required" for="sms-sender">Sender ID</label>
+      <input id="sms-sender" class="form-control" formControlName="senderId" maxlength="20" />
+      <div class="form-text">Maximum 20 characters.</div>
+      <app-field-error [control]="form.controls.senderId" label="Sender ID" [server]="serverErrors()['senderId']" [tick]="tick()" />
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="sms-token">API Token</label>
+      <input
+        id="sms-token"
+        type="password"
+        class="form-control"
+        formControlName="token"
+        autocomplete="new-password"
+        [placeholder]="settings().hasToken ? '•••••••• (saved, leave blank to keep)' : 'Not set (optional)'"
+      />
+      <div class="form-text">Sent as a bearer token with every gateway request, if your OVAL account uses one.</div>
+      <app-field-error [control]="form.controls.token" label="API token" [server]="serverErrors()['token']" [tick]="tick()" />
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      } @else {
+        <i class="bi bi-save me-1"></i>
+      }
+      Update API Settings
+    </button>
+    <button type="button" class="btn btn-info" (click)="checkBalance()" [disabled]="checking()">
+      @if (checking()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>Checking…
+      } @else {
+        <i class="bi bi-credit-card me-1"></i>Check Balance
+      }
+    </button>
+  </div>
+  @if (form.dirty) {
+    <div class="form-text">Save the settings before checking the balance; the check uses the saved credentials.</div>
+  }
+
+  @if (balance(); as b) {
+    <div class="alert mt-3 mb-0" [class.alert-success]="b.ok" [class.alert-danger]="!b.ok">
+      <strong>{{ b.ok ? b.message + ':' : 'Error:' }}</strong>
+      @if (!b.ok) {
+        {{ b.message }}
+      }
+      @for (row of b.rows; track row.key) {
+        <div><strong>{{ row.key }}:</strong> {{ row.value }}</div>
+      }
+      @if (b.raw) {
+        <div class="small text-break">{{ b.raw }}</div>
+      }
+    </div>
+  }
+</form>

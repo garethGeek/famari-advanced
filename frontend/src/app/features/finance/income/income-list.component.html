@@ -1,0 +1,110 @@
+<app-page-header title="Income Management" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Income' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Income</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Income" [value]="summary()?.totalIncome | money: 'TZS' : 0" icon="graph-up-arrow" color="primary" note="Excluding cancelled" /></div>
+  <div class="col"><app-stat-card label="Pending" [value]="summary()?.pendingIncome | money: 'TZS' : 0" icon="hourglass-split" color="warning" note="Amount due" /></div>
+  <div class="col"><app-stat-card label="Overdue" [value]="summary()?.overdueIncome | money: 'TZS' : 0" icon="exclamation-triangle" color="danger" note="Past due date" /></div>
+  <div class="col"><app-stat-card label="Received" [value]="summary()?.receivedIncome | money: 'TZS' : 0" icon="check-circle" color="success" [note]="(summary()?.totalRecords ?? 0) + ' records'" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <input type="search" class="form-control" placeholder="Search number, title, invoice, customer"
+          (input)="list.search($any($event.target).value)" aria-label="Search income" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('category', $any($event.target).value)" aria-label="Filter by category">
+          <option value="">All categories</option>
+          @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <select class="form-select" (change)="list.setFilter('incomeType', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">Type</option>
+          @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateFrom', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateTo', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No income records found. Start by adding your first income record." icon="cash-coin">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Income</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('incomeNumber')">Income #</th>
+            <th class="sortable" (click)="list.sort('title')">Title</th>
+            <th>Customer</th>
+            <th>Category</th>
+            <th class="sortable" (click)="list.sort('incomeDate')">Date</th>
+            <th class="sortable text-end" (click)="list.sort('netAmount')">Amount</th>
+            <th>Status</th>
+            <th>Type</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of list.items(); track i.id) {
+            <tr [class.table-danger]="i.overdue">
+              <td class="text-nowrap"><a [routerLink]="[i.id]" class="fw-semibold">{{ i.incomeNumber }}</a></td>
+              <td>
+                {{ i.title }}
+                @if (i.invoiceNumber) { <div><small class="text-muted">Invoice: {{ i.invoiceNumber }}</small></div> }
+              </td>
+              <td>{{ i.customerName ?? 'N/A' }}</td>
+              <td>{{ categoryLabel(i.category) }}</td>
+              <td class="text-nowrap">
+                {{ i.incomeDate | date: 'mediumDate' }}
+                @if (i.dueDate) { <div><small class="text-muted">Due {{ i.dueDate | date: 'mediumDate' }}</small></div> }
+              </td>
+              <td class="text-end text-nowrap">
+                <span class="fw-semibold">{{ i.netAmount | money: i.currency }}</span>
+                @if (i.amountDue > 0 && i.paymentStatus !== 'CANCELLED') {
+                  <div><small class="text-muted">Due: {{ i.amountDue | money: i.currency }}</small></div>
+                }
+              </td>
+              <td>
+                <app-status-badge [status]="i.paymentStatus" />
+                @if (i.overdue && i.paymentStatus !== 'OVERDUE') { <app-status-badge status="OVERDUE" class="ms-1" /> }
+              </td>
+              <td>
+                {{ i.incomeType | humanize }}
+                @if (i.isRecurring) { <i class="bi bi-arrow-repeat text-info ms-1" title="Recurring"></i> }
+              </td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[i.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[i.id, 'edit']" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(i)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

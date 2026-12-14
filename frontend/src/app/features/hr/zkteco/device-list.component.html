@@ -1,0 +1,167 @@
+<app-page-header title="ZKTeco Devices" subtitle="Biometric time attendance devices"
+  [breadcrumbs]="[{ label: 'HR' }, { label: 'ZKTeco Devices' }]">
+  <a routerLink="/hr/attendance" class="btn btn-light border"><i class="bi bi-calendar-check me-1"></i>Attendance</a>
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add New Device</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Devices" [value]="devices().length" icon="fingerprint" color="primary" note="Total biometric devices" /></div>
+  <div class="col"><app-stat-card label="Online" [value]="statistics() ? statistics()!.onlineDevices : '…'" icon="check-circle" color="success"
+    [note]="statistics() ? statistics()!.onlinePercentage + '% of devices connected' : 'Checking…'" /></div>
+  <div class="col"><app-stat-card label="Disconnected" [value]="statistics() ? statistics()!.offlineDevices : '…'" icon="x-circle" color="danger" note="Devices offline" /></div>
+  <div class="col"><app-stat-card label="Total Users" [value]="statistics() ? statistics()!.totalUsers : '…'" icon="people" color="info" note="Users on all online devices" /></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold"><i class="bi bi-heart-pulse me-1"></i>Device Health Monitor</span>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-outline-primary" (click)="refreshHealth()" [disabled]="healthLoading()" title="Refresh Health Status">
+        @if (healthLoading()) { <span class="spinner-border spinner-border-sm me-1"></span> } @else { <i class="bi bi-arrow-clockwise me-1"></i> }Refresh Health
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="showHealthDetails.set(!showHealthDetails())" [disabled]="!health()" title="Show Detailed Health Report">
+        <i class="bi bi-graph-up me-1"></i>{{ showHealthDetails() ? 'Hide Report' : 'Detailed Report' }}
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="row row-cols-2 row-cols-md-4 g-3 text-center">
+      <div class="col"><div class="h4 mb-0">{{ health()?.averageResponseTimeMs ?? '--' }}</div><small class="text-muted">Avg. response (ms)</small></div>
+      <div class="col">
+        <div class="h4 mb-0" [class.text-success]="(health()?.healthScore ?? 0) >= 80" [class.text-warning]="(health()?.healthScore ?? 100) < 80 && (health()?.healthScore ?? 0) >= 50"
+          [class.text-danger]="health() && health()!.healthScore < 50">{{ health() ? health()!.healthScore + '%' : '--' }}</div>
+        <small class="text-muted">Health score</small>
+      </div>
+      <div class="col"><div class="h4 mb-0">{{ healthCheckedAt() ? timeAgo(healthCheckedAt()) : '--' }}</div><small class="text-muted">Last health check</small></div>
+      <div class="col"><div class="h4 mb-0" [class.text-danger]="issues().length">{{ health() ? issues().length : '--' }}</div><small class="text-muted">Devices with issues</small></div>
+    </div>
+    @if (showHealthDetails() && health(); as h) {
+      <hr />
+      @if (!h.devices.length) {
+        <p class="text-muted small mb-0">No devices to check.</p>
+      }
+      <div class="row g-2">
+        @for (d of h.devices; track d.deviceId) {
+          <div class="col-md-6">
+            <div class="border rounded p-2 small" [class.border-danger]="!d.online" [class.border-success]="d.online">
+              <div class="d-flex justify-content-between">
+                <strong><i class="bi bi-fingerprint me-1"></i>{{ d.deviceName }}</strong>
+                <span class="badge" [class]="d.online ? 'text-bg-success' : 'text-bg-danger'">{{ d.online ? 'Online' : 'Offline' }}</span>
+              </div>
+              <div class="text-muted">{{ d.ipAddress }}:{{ d.port }} · Reachable: {{ d.reachable ? 'Yes' : 'No' }}
+                · Response: {{ d.responseTimeMs !== null ? d.responseTimeMs + ' ms' : 'N/A' }}
+                @if (d.connectionTimeMs !== null) { · Handshake: {{ d.connectionTimeMs }} ms }
+              </div>
+              @if (d.online) {
+                <div class="text-muted">Firmware: {{ d.firmwareVersion ?? 'unknown' }} · Users: {{ d.userCount ?? '?' }} · Records: {{ d.recordCount ?? '?' }} · Command test: {{ d.commandTest }}</div>
+              }
+              @if (d.errors.length) { <div class="text-danger">Issues: {{ d.errors.join(', ') }}</div> }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+@if (log.entries().length) {
+  <div class="card mb-3 border-primary">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <span class="fw-semibold"><i class="bi bi-arrow-repeat me-1 text-primary"></i>Real-time Sync Status</span>
+      <button type="button" class="btn btn-sm btn-light border" (click)="log.clear()"><i class="bi bi-x-lg me-1"></i>Close</button>
+    </div>
+    <ul class="list-group list-group-flush small" style="max-height: 240px; overflow-y: auto">
+      @for (m of log.entries(); track $index) {
+        <li class="list-group-item py-1"><span class="text-muted me-2">{{ m.time | date: 'HH:mm:ss' }}</span><i class="bi me-1" [class]="'bi ' + logIcons[m.type]"></i>{{ m.message }}</li>
+      }
+    </ul>
+  </div>
+}
+
+<div class="card">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="fw-semibold"><i class="bi bi-hdd-network me-1"></i>Device Management</span>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-primary" (click)="syncAll()" [disabled]="syncingAll() || !devices().length" title="Sync All Devices">
+        @if (syncingAll()) { <span class="spinner-border spinner-border-sm me-1"></span> } @else { <i class="bi bi-arrow-repeat me-1"></i> }Sync All
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="refreshStatus()" [disabled]="statsLoading()" title="Refresh All Status">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Status
+      </button>
+      <button type="button" class="btn btn-sm btn-outline-info" (click)="checkSync()" title="Check Sync Status">
+        <i class="bi bi-check2-circle me-1"></i>Check Sync
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    @if (loading()) {
+      <app-loading />
+    } @else if (!devices().length) {
+      <app-empty-state message="No ZKTeco devices found. Add a device to start collecting attendance." icon="fingerprint">
+        <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Your First Device</a>
+      </app-empty-state>
+      <div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-3 mt-2 small">
+        <div class="col"><div class="border rounded p-3 h-100"><h6>1. Add Device</h6><p class="text-muted mb-0">Register the device with its IP address, port and serial number.</p></div></div>
+        <div class="col"><div class="border rounded p-3 h-100"><h6>2. Test Connection</h6><p class="text-muted mb-0">Check that the server can reach the device on the network.</p></div></div>
+        <div class="col"><div class="border rounded p-3 h-100"><h6>3. Sync Users</h6><p class="text-muted mb-0">Push employees to the device so they can enrol fingerprints or cards.</p></div></div>
+        <div class="col"><div class="border rounded p-3 h-100"><h6>4. Track Attendance</h6><p class="text-muted mb-0">Import punches into attendance and review them in HR.</p></div></div>
+      </div>
+    } @else {
+      <div class="row g-3">
+        @for (d of devices(); track d.id) {
+          <div class="col-lg-6">
+            <div class="border rounded h-100 d-flex flex-column" [class.opacity-75]="!d.isActive">
+              <div class="p-3 d-flex justify-content-between align-items-start gap-2 border-bottom">
+                <div>
+                  <h5 class="mb-0"><i class="bi bi-fingerprint text-primary me-1"></i><a [routerLink]="[d.id]" class="text-decoration-none">{{ d.name }}</a></h5>
+                  <small class="text-muted"><i class="bi bi-cpu me-1"></i>{{ d.model || 'ZKTeco Device' }}</small>
+                </div>
+                <div class="text-end">
+                  @if (!d.isActive) {
+                    <span class="badge text-bg-secondary">Disabled</span>
+                  } @else if (healthById().get(d.id); as h) {
+                    <span class="badge" [class]="h.online ? 'text-bg-success' : (h.reachable ? 'text-bg-warning' : 'text-bg-danger')"
+                      [title]="h.errors.join(', ')">
+                      {{ h.online ? 'Online' : (h.reachable ? 'Partial' : 'Offline') }}@if (h.online && h.userCount !== null) { · {{ h.userCount }} users }
+                    </span>
+                  } @else {
+                    <span class="badge text-bg-light border"><span class="spinner-border spinner-border-sm me-1" style="width: .7rem; height: .7rem"></span>Checking...</span>
+                  }
+                </div>
+              </div>
+              <div class="p-3 small flex-grow-1">
+                <div class="row g-2">
+                  <div class="col-sm-6"><i class="bi bi-hash text-info me-1"></i><span class="text-muted">Device ID:</span> {{ d.deviceId }}</div>
+                  <div class="col-sm-6"><i class="bi bi-geo-alt text-warning me-1"></i><span class="text-muted">Location:</span> {{ d.location || 'Not specified' }}</div>
+                  <div class="col-sm-6"><i class="bi bi-globe text-info me-1"></i><span class="text-muted">IP Address:</span> {{ d.ipAddress }}:{{ d.port }}</div>
+                  <div class="col-sm-6"><i class="bi bi-clock-history text-success me-1"></i><span class="text-muted">Last Sync:</span>
+                    <span [title]="d.lastSyncAt ? (d.lastSyncAt | date: 'medium') : ''">{{ timeAgo(d.lastSyncAt) }}</span></div>
+                  <div class="col-12"><i class="bi bi-upc text-muted me-1"></i><span class="text-muted">Serial Number:</span> {{ d.serialNumber }}</div>
+                </div>
+              </div>
+              <div class="p-2 border-top bg-light d-flex flex-wrap gap-1">
+                <button type="button" class="btn btn-sm btn-outline-info" (click)="testConnection(d)" [disabled]="isBusy(d.id)" title="Test Connection">
+                  @if (isBusy(d.id)) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi bi-plug"></i> } Test
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openSync(d)" [disabled]="isBusy(d.id)" title="Sync Attendance"><i class="bi bi-arrow-repeat"></i> Sync Data</button>
+                <button type="button" class="btn btn-sm btn-outline-success" (click)="pushUsers(d)" [disabled]="isBusy(d.id)" title="Sync Users TO Device"><i class="bi bi-upload"></i> Push Users</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="pullUsers(d)" [disabled]="isBusy(d.id)" title="Import Users FROM Device"><i class="bi bi-download"></i> Pull Users</button>
+                <button type="button" class="btn btn-sm btn-outline-dark" (click)="usersDevice.set(d)" title="Manage Employees"><i class="bi bi-person-plus"></i> Manage Users</button>
+                <a [routerLink]="[d.id, 'attendance']" class="btn btn-sm btn-outline-info" title="View Attendance"><i class="bi bi-clock"></i> Attendance</a>
+                <a [routerLink]="[d.id, 'edit']" class="btn btn-sm btn-outline-primary" title="Edit Device"><i class="bi bi-pencil"></i> Edit</a>
+                <button type="button" class="btn btn-sm" [class]="d.isActive ? 'btn btn-sm btn-outline-warning' : 'btn btn-sm btn-outline-success'"
+                  (click)="toggle(d)" [title]="d.isActive ? 'Disable Device' : 'Enable Device'">
+                  <i class="bi" [class]="d.isActive ? 'bi bi-pause-circle' : 'bi bi-play-circle'"></i> {{ d.isActive ? 'Disable' : 'Enable' }}
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(d)" title="Delete Device"><i class="bi bi-trash"></i> Delete</button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<app-device-sync-modal [device]="syncDevice()" (closed)="syncDevice.set(null)" (synced)="onSynced($event)" (failed)="onSyncFailed($event)" />
+<app-device-users-modal [device]="usersDevice()" (closed)="usersDevice.set(null)" (synced)="onUsersSynced($event)" />

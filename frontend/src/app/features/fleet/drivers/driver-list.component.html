@@ -1,0 +1,112 @@
+<app-page-header title="Fleet Drivers" [breadcrumbs]="[{ label: 'Fleet' }, { label: 'Drivers' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add Driver</a>
+</app-page-header>
+
+<app-license-expiry-alert [alert]="alert()" (viewDetails)="showExpiring()" />
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Drivers" [value]="stats()?.totalDrivers ?? 0" icon="people" color="primary" /></div>
+  <div class="col"><app-stat-card label="Active" [value]="stats()?.activeDrivers ?? 0" icon="check-circle" color="success" /></div>
+  <div class="col"><app-stat-card label="Staff Drivers" [value]="stats()?.employeeDrivers ?? 0" icon="person-badge" color="info" /></div>
+  <div class="col"><app-stat-card label="External" [value]="stats()?.externalDrivers ?? 0" icon="box-arrow-up-right" color="warning" /></div>
+  <div class="col">
+    <button type="button" class="btn p-0 border-0 w-100 h-100 text-start" (click)="showExpiring()" title="Show drivers with licences expiring soon">
+      <app-stat-card label="Expiring Soon" [value]="stats()?.expiringSoon ?? 0" icon="exclamation-triangle" color="danger" note="Within 30 days" />
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search drivers..." [value]="searchText()"
+          (input)="onSearch($any($event.target).value)" aria-label="Search drivers" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" [value]="statusFilter()" (change)="onStatus($any($event.target).value)" aria-label="Filter by status">
+          <option value="">All Status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" [value]="typeFilter()" (change)="onType($any($event.target).value)" aria-label="Filter by driver type">
+          <option value="">All Types</option>
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-4 d-flex flex-wrap gap-2 align-items-center">
+        @if (expiringOnly()) {
+          <span class="badge text-bg-warning">Licence expiring within 30 days</span>
+        }
+        @if (hasFilters()) {
+          <button type="button" class="btn btn-sm btn-light border" (click)="clearFilters()"><i class="bi bi-arrow-counterclockwise me-1"></i>Clear</button>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No drivers found. Start by adding your first driver to the fleet." icon="people">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Add Driver</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('licenseNumber')">License #</th>
+            <th class="sortable" (click)="list.sort('firstName')">Name</th>
+            <th>Employee #</th>
+            <th>Department</th>
+            <th>Phone</th>
+            <th class="sortable" (click)="list.sort('email')">Email</th>
+            <th class="sortable" (click)="list.sort('licenseExpiry')">License Expiry</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of list.items(); track d.id) {
+            <tr>
+              <td class="fw-semibold">{{ d.licenseNumber }}</td>
+              <td>
+                <a [routerLink]="[d.id]" class="text-decoration-none">{{ d.fullName }}</a>
+                @if (d.driverType === 'EMPLOYEE') {
+                  <small class="text-muted ms-1">(Staff)</small>
+                }
+              </td>
+              <td>{{ d.employeeNumber ?? 'External' }}</td>
+              <td>{{ d.department ?? 'N/A' }}</td>
+              <td class="text-nowrap">{{ d.phone ?? 'N/A' }}</td>
+              <td>{{ d.email ?? 'N/A' }}</td>
+              <td class="text-nowrap">
+                {{ d.licenseExpiry | date: 'mediumDate' }}
+                @if (d.licenseStatus === 'EXPIRED') {
+                  <span class="badge text-bg-danger ms-1">Expired</span>
+                } @else if (d.licenseStatus === 'EXPIRING_SOON') {
+                  <span class="badge text-bg-warning ms-1">Expires Soon</span>
+                }
+              </td>
+              <td><app-status-badge [status]="d.status" /></td>
+              <td class="table-actions">
+                <a [routerLink]="[d.id]" class="btn btn-sm btn-outline-secondary me-1" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[d.id, 'edit']" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(d)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

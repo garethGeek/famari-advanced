@@ -1,0 +1,86 @@
+<app-modal [open]="open()" title="Record trip" size="lg" (closed)="closed.emit()">
+  <form [formGroup]="form" id="tripForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label required" for="t-vehicle">Vehicle</label>
+        <select id="t-vehicle" class="form-select" formControlName="vehicleId">
+          <option [ngValue]="null">Select vehicle</option>
+          @for (v of vehicles(); track v.id) {
+            <option [ngValue]="v.id">{{ v.name }}{{ v.code ? ' - ' + v.code : '' }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="t-driver">Driver</label>
+        <select id="t-driver" class="form-select" formControlName="driverId">
+          <option [ngValue]="null">Select driver (optional)</option>
+          @for (d of drivers(); track d.id) {
+            <option [ngValue]="d.id">{{ d.name }}{{ d.code ? ' (' + d.code + ')' : '' }}</option>
+          }
+        </select>
+        <app-field-error [server]="serverErrors()['driverId']" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label required" for="t-start">Start time</label>
+        <input id="t-start" type="datetime-local" class="form-control" formControlName="startTime" />
+        <app-field-error [control]="form.controls.startTime" label="Start time" [server]="serverErrors()['startTime']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="t-end">End time</label>
+        <input id="t-end" type="datetime-local" class="form-control" formControlName="endTime" />
+        <div class="form-text">Leave empty while the trip is still ongoing.</div>
+        @if (form.errors?.['timeOrder'] && (form.controls.endTime.touched || tick() > 0)) {
+          <div class="invalid-feedback d-block">End time must be after the start time.</div>
+        }
+        <app-field-error [server]="serverErrors()['endTime']" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="t-origin">Origin</label>
+        <input id="t-origin" class="form-control" formControlName="origin" placeholder="Starting location" />
+        <app-field-error [control]="form.controls.origin" label="Origin" [server]="serverErrors()['origin']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="t-destination">Destination</label>
+        <input id="t-destination" class="form-control" formControlName="destination" placeholder="Ending location" />
+        <app-field-error [control]="form.controls.destination" label="Destination" [server]="serverErrors()['destination']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="t-distance">Distance (km)</label>
+        <input id="t-distance" type="number" min="0" step="0.01" class="form-control" formControlName="distanceKm" />
+        <div class="form-text">Empty: calculated from GPS data when available.</div>
+        <app-field-error [control]="form.controls.distanceKm" label="Distance" [server]="serverErrors()['distanceKm']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="t-fuel">Fuel consumed (L)</label>
+        <input id="t-fuel" type="number" min="0" step="0.01" class="form-control" formControlName="fuelConsumed" />
+        <app-field-error [control]="form.controls.fuelConsumed" label="Fuel consumed" [server]="serverErrors()['fuelConsumed']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="t-status">Status</label>
+        <select id="t-status" class="form-select" formControlName="status">
+          <option [ngValue]="null">Automatic</option>
+          @for (s of statuses; track s.value) {
+            <option [ngValue]="s.value">{{ s.label }}</option>
+          }
+        </select>
+        <div class="form-text">Automatic: Ongoing without an end time, otherwise Completed.</div>
+        <app-field-error [server]="serverErrors()['status']" />
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="t-notes">Notes</label>
+        <textarea id="t-notes" class="form-control" rows="3" formControlName="notes" placeholder="Additional notes about the trip"></textarea>
+        <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+      </div>
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn btn-light" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="tripForm" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      Create trip
+    </button>
+  </ng-container>
+</app-modal>

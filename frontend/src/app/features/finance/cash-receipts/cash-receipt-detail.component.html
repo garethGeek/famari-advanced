@@ -1,0 +1,53 @@
+<div class="no-print">
+  <app-page-header title="Cash Receipt" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Cash Receipts', link: '/finance/cash-receipts' }, { label: receipt()?.receiptNumber ?? 'Receipt' }]">
+    <a routerLink="/finance/cash-receipts" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    @if (receipt(); as r) {
+      <a [routerLink]="['/finance/cash-receipts', r.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <button type="button" class="btn btn-success" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button>
+      <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+    }
+  </app-page-header>
+</div>
+
+@if (loading()) {
+  <app-loading />
+} @else if (receipt(); as r) {
+  <div class="card receipt-sheet">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center border-bottom pb-3 mb-4">
+        <h1 class="h4 mb-1">{{ issuer }}</h1>
+        <div class="text-uppercase text-muted small fw-semibold" style="letter-spacing: 0.1em">Cash Receipt</div>
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
+        <div><span class="text-muted small d-block">Receipt No.</span><strong>{{ r.receiptNumber }}</strong></div>
+        <div class="text-end"><span class="text-muted small d-block">Date</span><strong>{{ r.receiptDate | date: 'MMMM d, y' }}</strong></div>
+      </div>
+
+      <dl class="row mb-4">
+        <dt class="col-sm-4">Received From</dt><dd class="col-sm-8">{{ r.receivedFrom }}</dd>
+        <dt class="col-sm-4">Payment Method</dt><dd class="col-sm-8">{{ methodLabel(r.paymentMethod) }}</dd>
+        @if (r.bankAccount; as b) {
+          <dt class="col-sm-4">Bank Account</dt>
+          <dd class="col-sm-8">{{ b.accountName }}{{ b.bankName ? ' — ' + b.bankName : '' }}{{ b.accountNumber ? ' (' + b.accountNumber + ')' : '' }}</dd>
+        }
+        @if (r.referenceNumber) { <dt class="col-sm-4">Reference</dt><dd class="col-sm-8">{{ r.referenceNumber }}</dd> }
+        <dt class="col-sm-4">Status</dt><dd class="col-sm-8"><app-status-badge [status]="r.status" /></dd>
+        @if (r.description) { <dt class="col-sm-4">Description</dt><dd class="col-sm-8" style="white-space: pre-line">{{ r.description }}</dd> }
+      </dl>
+
+      <div class="bg-body-tertiary rounded p-3 d-flex justify-content-between align-items-center mb-5">
+        <span class="fw-semibold">Amount Received</span>
+        <span class="receipt-amount">{{ r.amount | money }}</span>
+      </div>
+
+      <div class="row mt-5 pt-4">
+        <div class="col-6 text-center"><div class="border-top pt-1 small text-muted">Received by</div></div>
+        <div class="col-6 text-center"><div class="border-top pt-1 small text-muted">Signature</div></div>
+      </div>
+      <div class="text-center text-muted small mt-4">
+        Recorded {{ r.createdAt | date: 'medium' }}{{ r.createdBy ? ' by ' + r.createdBy : '' }} · Printed {{ printedAt | date: 'medium' }}
+      </div>
+    </div>
+  </div>
+}

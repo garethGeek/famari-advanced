@@ -1,0 +1,85 @@
+<app-page-header title="Employee Management" [breadcrumbs]="[{ label: 'HR' }, { label: 'Employees' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Employee</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Employees" [value]="stats()?.totalEmployees ?? 0" icon="people" color="primary" /></div>
+  <div class="col"><app-stat-card label="Active" [value]="stats()?.activeEmployees ?? 0" icon="check-circle" color="success" /></div>
+  <div class="col"><app-stat-card label="Departments" [value]="stats()?.departmentStats?.length ?? 0" icon="diagram-3" color="info" note="With employees" /></div>
+  <div class="col"><app-stat-card label="Inactive" [value]="stats()?.inactiveEmployees ?? 0" icon="person-x" color="secondary" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('department', $any($event.target).value)" aria-label="Filter by department">
+          <option value="">All Departments</option>
+          @for (d of departments(); track d.value) { <option [value]="d.value">{{ d.label }}</option> }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <input type="search" class="form-control" placeholder="Search employees..."
+          (input)="list.search($any($event.target).value)" aria-label="Search employees" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No employee records found." icon="people">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add First Employee</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('employeeNumber')">Employee ID</th>
+            <th class="sortable" (click)="list.sort('firstName')">Name</th>
+            <th class="sortable" (click)="list.sort('department')">Department</th>
+            <th class="sortable" (click)="list.sort('position')">Position</th>
+            <th>Contact</th>
+            <th class="sortable" (click)="list.sort('hireDate')">Hire Date</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of list.items(); track e.id) {
+            <tr>
+              <td class="text-nowrap">{{ e.employeeNumber }}</td>
+              <td><a [routerLink]="[e.id]" class="fw-semibold text-decoration-none">{{ e.fullName }}</a></td>
+              <td>{{ departmentLabel(e.department) || 'N/A' }}</td>
+              <td>{{ e.position || 'N/A' }}</td>
+              <td>
+                <div>{{ e.email }}</div>
+                @if (e.phone) { <small class="text-muted">{{ e.phone }}</small> }
+              </td>
+              <td class="text-nowrap">{{ e.hireDate ? (e.hireDate | date: 'mediumDate') : 'N/A' }}</td>
+              <td>
+                <span class="badge" [class]="e.isActive ? 'badge text-bg-success' : 'badge text-bg-secondary'">{{ e.isActive ? 'Active' : 'Inactive' }}</span>
+              </td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[e.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[e.id, 'edit']" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(e)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

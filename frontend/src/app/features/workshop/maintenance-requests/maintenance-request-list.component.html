@@ -1,0 +1,119 @@
+<app-page-header title="Maintenance Requests" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Requests' }]">
+  <a routerLink="/workshop/requests/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Request</a>
+  <a routerLink="/workshop/spare-parts" class="btn btn-info"><i class="bi bi-gear me-1"></i>Spare Parts</a>
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Pending" icon="clock" color="warning" [value]="stats()?.pending ?? '…'" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="In Progress" icon="wrench" color="info" [value]="stats()?.inProgress ?? '…'" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Completed" icon="check-lg" color="success" [value]="stats()?.completed ?? '…'" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Parts Pending" icon="gear" color="danger" [value]="stats()?.partsPending ?? '…'" note="Part requests awaiting a decision" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search title, description, vehicle, requester" (input)="list.search($any($event.target).value)" aria-label="Search maintenance requests" />
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [value]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('priority', $any($event.target).value)" aria-label="Filter by priority">
+          <option value="">Any priority</option>
+          @for (p of priorities; track p.value) {
+            <option [value]="p.value">{{ p.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" (change)="list.setFilter('maintenanceType', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">Any type</option>
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No maintenance requests have been created yet." icon="wrench">
+      <a routerLink="/workshop/requests/new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Create First Request</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('id')">ID</th>
+            <th class="sortable" (click)="list.sort('vehicle.registrationNumber')">Vehicle</th>
+            <th class="sortable" (click)="list.sort('title')">Title</th>
+            <th class="sortable" (click)="list.sort('priority')">Priority</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th>Requested By</th>
+            <th>Assigned To</th>
+            <th class="sortable" (click)="list.sort('requestedDate')">Requested Date</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of list.items(); track r.id) {
+            <tr>
+              <td>#{{ r.id }}</td>
+              <td>
+                <div class="fw-semibold">{{ r.vehicleRegistrationNumber }}</div>
+                <small class="text-muted">{{ r.vehicleMake }} {{ r.vehicleModel }}</small>
+              </td>
+              <td>
+                <a [routerLink]="['/workshop/requests', r.id]">{{ r.title }}</a><br />
+                <small class="text-muted">{{ r.description | slice: 0 : 50 }}{{ r.description.length > 50 ? '…' : '' }}</small>
+              </td>
+              <td><app-priority-badge [priority]="r.priority" /></td>
+              <td><app-status-badge [status]="r.status" /></td>
+              <td>{{ r.requestedBy }}</td>
+              <td>
+                @if (r.assignedToName) {
+                  {{ r.assignedToName }}
+                } @else {
+                  <span class="text-muted">Not assigned</span>
+                }
+              </td>
+              <td class="text-nowrap">{{ r.requestedDate | date: 'MMM d, y HH:mm' }}</td>
+              <td class="table-actions">
+                <a [routerLink]="['/workshop/requests', r.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

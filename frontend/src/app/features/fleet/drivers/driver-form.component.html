@@ -1,0 +1,151 @@
+<app-page-header [title]="isEdit() ? 'Edit Driver' + (driver() ? ': ' + driver()!.fullName : '') : 'Add New Driver'"
+  [breadcrumbs]="[{ label: 'Fleet' }, { label: 'Drivers', link: '/fleet/drivers' }, { label: isEdit() ? 'Edit' : 'Add' }]">
+  <a routerLink="/fleet/drivers" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Drivers</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading text="Loading driver…" />
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    @if (!isEdit()) {
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-person-gear me-1"></i>Driver Type</div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" id="type-external" name="driverType" [checked]="driverType() === 'EXTERNAL'" (change)="setDriverType('EXTERNAL')" />
+                <label class="form-check-label" for="type-external"><i class="bi bi-person-plus me-1"></i>External Driver (Contractor/Freelancer)</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" id="type-employee" name="driverType" [checked]="driverType() === 'EMPLOYEE'" (change)="setDriverType('EMPLOYEE')" />
+                <label class="form-check-label" for="type-employee"><i class="bi bi-person-badge me-1"></i>Employee (Staff Member)</label>
+              </div>
+            </div>
+          </div>
+          <div class="form-text">Select "Employee" if the driver is already registered as a staff member, or "External" for contractors/freelancers.</div>
+        </div>
+      </div>
+
+      @if (driverType() === 'EMPLOYEE') {
+        <div class="card mb-3">
+          <div class="card-header"><i class="bi bi-people me-1"></i>Select Employee</div>
+          <div class="card-body">
+            <label class="form-label required" for="d-employee">Employee</label>
+            <select id="d-employee" class="form-select" formControlName="employeeId">
+              <option [ngValue]="null">Choose an employee</option>
+              @for (e of employees(); track e.id) {
+                <option [ngValue]="e.id">{{ e.employeeNumber }} - {{ e.fullName }} ({{ e.department ?? 'No Dept' }})</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.employeeId" label="Employee" [server]="serverErrors()['employeeId']" [tick]="tick()" />
+            <div class="mt-2 d-flex flex-wrap gap-2">
+              @if (employeesLoading()) {
+                <span class="badge text-bg-light border"><span class="spinner-border spinner-border-sm me-1"></span>Loading employees…</span>
+              } @else {
+                <span class="badge text-bg-info"><i class="bi bi-info-circle me-1"></i>Found {{ employees().length }} employees available</span>
+                @if (!employees().length) {
+                  <span class="badge text-bg-warning"><i class="bi bi-exclamation-triangle me-1"></i>Add active employees in HR first</span>
+                }
+              }
+            </div>
+
+            @if (selectedEmployee(); as e) {
+              <div class="card border-info mt-3">
+                <div class="card-header text-bg-info"><i class="bi bi-info-circle me-1"></i>Employee Information</div>
+                <div class="card-body">
+                  <dl class="row detail-list mb-0">
+                    <dt class="col-sm-3">Full Name</dt><dd class="col-sm-3">{{ e.fullName }}</dd>
+                    <dt class="col-sm-3">Employee #</dt><dd class="col-sm-3">{{ e.employeeNumber }}</dd>
+                    <dt class="col-sm-3">Department</dt><dd class="col-sm-3">{{ e.department ?? 'N/A' }}</dd>
+                    <dt class="col-sm-3">Position</dt><dd class="col-sm-3">{{ e.position ?? 'N/A' }}</dd>
+                    <dt class="col-sm-3">Email</dt><dd class="col-sm-3 text-break">{{ e.email ?? 'N/A' }}</dd>
+                    <dt class="col-sm-3">Phone</dt><dd class="col-sm-3">{{ e.phone ?? 'N/A' }}</dd>
+                  </dl>
+                  <div class="form-text">Name, email and phone are copied from the employee record.</div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    @if (isEdit() || driverType() === 'EXTERNAL') {
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-person me-1"></i>Driver Information</div>
+        <div class="card-body">
+          @if (driver()?.driverType === 'EMPLOYEE') {
+            <div class="alert alert-info py-2 small">
+              <i class="bi bi-person-badge me-1"></i>Staff driver linked to employee {{ driver()!.employeeNumber }}{{ driver()!.department ? ' (' + driver()!.department + ')' : '' }}.
+            </div>
+          }
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label required" for="d-first">First Name</label>
+              <input id="d-first" class="form-control" formControlName="firstName" autocomplete="given-name" />
+              <app-field-error [control]="form.controls.firstName" label="First name" [server]="serverErrors()['firstName']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label required" for="d-last">Last Name</label>
+              <input id="d-last" class="form-control" formControlName="lastName" autocomplete="family-name" />
+              <app-field-error [control]="form.controls.lastName" label="Last name" [server]="serverErrors()['lastName']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="d-phone">Phone Number</label>
+              <input id="d-phone" class="form-control" formControlName="phone" placeholder="+255…" autocomplete="tel" />
+              <app-field-error [control]="form.controls.phone" label="Phone" [server]="serverErrors()['phone']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="d-email">Email</label>
+              <input id="d-email" type="email" class="form-control" formControlName="email" autocomplete="email" />
+              <app-field-error [control]="form.controls.email" label="Email" [server]="serverErrors()['email']" [tick]="tick()" />
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-person-vcard me-1"></i>License Information</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label required" for="d-license">License Number</label>
+            <input id="d-license" class="form-control" formControlName="licenseNumber" />
+            <app-field-error [control]="form.controls.licenseNumber" label="License number" [server]="serverErrors()['licenseNumber']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="d-expiry">License Expiry Date</label>
+            <input id="d-expiry" type="date" class="form-control" formControlName="licenseExpiry" [min]="minExpiry" />
+            <app-field-error [control]="form.controls.licenseExpiry" label="License expiry" [server]="serverErrors()['licenseExpiry']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="d-status">Status</label>
+            <select id="d-status" class="form-select" formControlName="status">
+              <option value="">Select Status</option>
+              @for (s of statuses; track s.value) {
+                <option [value]="s.value">{{ s.label }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.status" label="Status" [server]="serverErrors()['status']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+      <a routerLink="/fleet/drivers" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        } @else {
+          <i class="bi bi-save me-1"></i>
+        }
+        {{ isEdit() ? 'Update Driver' : 'Save Driver' }}
+      </button>
+    </div>
+  </form>
+}

@@ -1,0 +1,154 @@
+<app-page-header title="Vehicle Tracking System" [breadcrumbs]="[{ label: 'GPS Tracking' }]">
+  <button type="button" class="btn btn-light border" (click)="refresh()" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+  <a routerLink="/tracking/live" class="btn btn-primary"><i class="bi bi-geo-alt me-1"></i>Live Tracking</a>
+  <a routerLink="/tracking/devices" [queryParams]="{ add: 1 }" class="btn btn-success"><i class="bi bi-plus-lg me-1"></i>Add Device</a>
+</app-page-header>
+
+@if (!dashboard() && loading()) {
+  <app-loading />
+}
+
+@if (dashboard(); as d) {
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card label="Vehicles" [value]="d.stats.totalVehicles" icon="truck" color="success" note="Total vehicles in fleet" />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card label="GPS Enabled" [value]="d.stats.trackedVehicles" icon="broadcast-pin" color="info" note="Vehicles with GPS tracking" />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card label="Active Devices" [value]="d.stats.onlineDevices" icon="wifi" color="primary" note="Devices currently online" />
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <app-stat-card label="Ongoing Trips" [value]="d.stats.activeTrips" icon="sign-turn-right" color="warning" note="Currently active trips" />
+    </div>
+  </div>
+}
+
+<div class="card mb-3">
+  <div class="card-header">Quick Actions</div>
+  <div class="card-body">
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <a routerLink="/tracking/live" class="btn btn-primary w-100 py-2"><i class="bi bi-geo-alt d-block fs-5"></i>Live Tracking</a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a routerLink="/tracking/devices" class="btn btn-info text-white w-100 py-2"><i class="bi bi-cpu d-block fs-5"></i>Manage Devices</a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a routerLink="/tracking/trips" class="btn btn-success w-100 py-2"><i class="bi bi-sign-turn-right d-block fs-5"></i>View Trips</a>
+      </div>
+      <div class="col-6 col-md-3">
+        <a routerLink="/tracking/reports" class="btn btn-warning w-100 py-2"><i class="bi bi-bar-chart d-block fs-5"></i>Reports</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Vehicle Status</span>
+        <input type="search" class="form-control form-control-sm w-auto" placeholder="Search vehicle" (input)="vehicles.search($any($event.target).value)" aria-label="Search vehicles" />
+      </div>
+      @if (vehicles.loading() && !vehicles.items().length) {
+        <app-loading />
+      } @else if (!vehicles.items().length) {
+        <app-empty-state icon="truck" message="No vehicles found. Add vehicles to your fleet to start tracking." />
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Vehicle</th>
+                <th>Registration</th>
+                <th>Device Status</th>
+                <th>Last Update</th>
+                <th>Location</th>
+                <th>Fuel Level</th>
+                <th class="table-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of vehicles.items(); track v.vehicleId) {
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ v.make }} {{ v.model }}</div>
+                    <small class="text-muted">{{ v.year }}</small>
+                  </td>
+                  <td>{{ v.registrationNumber }}</td>
+                  <td>
+                    @if (v.trackingDeviceId) {
+                      <span class="badge" [class]="v.online ? 'badge text-bg-success' : 'badge text-bg-danger'">{{ v.online ? 'Online' : 'Offline' }}</span>
+                      <div class="small text-muted">{{ deviceTypeLabel(v.deviceType) }}</div>
+                    } @else {
+                      <span class="badge text-bg-secondary">No Device</span>
+                    }
+                  </td>
+                  <td class="small">
+                    @if (v.lastCommunication) {
+                      {{ v.lastCommunication | timeAgo }}
+                    } @else {
+                      <span class="text-muted">Never</span>
+                    }
+                  </td>
+                  <td class="small" style="max-width: 220px">
+                    @if (v.lastAddress) {
+                      <span class="d-inline-block text-truncate" style="max-width: 200px" [title]="v.lastAddress">{{ v.lastAddress }}</span>
+                    } @else {
+                      <span class="text-muted">Unknown</span>
+                    }
+                  </td>
+                  <td style="min-width: 110px">
+                    @if (v.hasFuelSensor) {
+                      <div class="progress" style="height: 6px" role="progressbar" [attr.aria-valuenow]="v.fuelLevel ?? 0" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" [style.width.%]="percentWidth(v.fuelLevel)"></div>
+                      </div>
+                      <small>{{ (v.fuelLevel ?? 0).toFixed(0) }}%</small>
+                    } @else {
+                      <span class="text-muted small">No Sensor</span>
+                    }
+                  </td>
+                  <td class="table-actions">
+                    @if (v.trackingDeviceId) {
+                      <a class="btn btn-sm btn-outline-primary me-1" routerLink="/tracking/live" [queryParams]="{ vehicle: v.vehicleId }" title="Track live"><i class="bi bi-geo-alt"></i></a>
+                      <a class="btn btn-sm btn-outline-secondary" routerLink="/tracking/devices" [queryParams]="{ edit: v.trackingDeviceId }" title="Edit device"><i class="bi bi-pencil"></i></a>
+                    } @else {
+                      <a class="btn btn-sm btn-primary" routerLink="/tracking/devices" [queryParams]="{ vehicle: v.vehicleId }"><i class="bi bi-plus-lg me-1"></i>Add Device</a>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="card-footer bg-white">
+        <app-pagination [page]="vehicles.page()" (pageChange)="vehicles.goTo($event)" />
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Online Devices</div>
+      <div class="list-group list-group-flush">
+        @for (dev of dashboard()?.onlineDevices ?? []; track dev.id) {
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <strong>{{ dev.vehicleRegistrationNumber ?? dev.deviceId }}</strong>
+              <small class="text-success">{{ dev.lastCommunication | timeAgo }}</small>
+            </div>
+            <small class="text-muted">{{ deviceTypeLabel(dev.deviceType) }} - {{ dev.lastSpeed ?? 0 }} km/h</small>
+            @if (dev.lastAddress) {
+              <div class="small text-muted text-truncate" [title]="dev.lastAddress"><i class="bi bi-geo-alt"></i> {{ dev.lastAddress }}</div>
+            }
+          </div>
+        } @empty {
+          <app-empty-state icon="wifi-off" message="No devices online" />
+        }
+      </div>
+    </div>
+  </div>
+</div>

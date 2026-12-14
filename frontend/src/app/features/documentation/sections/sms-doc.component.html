@@ -1,0 +1,71 @@
+<h2>SMS Integration</h2>
+<p class="lead">FAMARI sends automatic text messages through the OVAL Bulk SMS gateway for workshop and trip events.</p>
+
+<h3>Configuring the Gateway</h3>
+<p>Open <a routerLink="/settings/sms">Settings → SMS</a>. The <strong>API Settings</strong> tab holds:</p>
+<ul>
+  <li><strong>API Base URL</strong> of the gateway (for OVAL: <code>https://ovalbsms.co.tz/api/send-sms</code>)</li>
+  <li><strong>Username</strong> and <strong>Password</strong>, and an optional <strong>API Token</strong></li>
+  <li><strong>Sender ID</strong>: the name shown to the receiver, at most 20 characters</li>
+</ul>
+<div class="alert alert-info">
+  The saved password and token are never shown again. Leave those fields blank to keep the stored values; type a new value only to change them.
+</div>
+<p><strong>Check Balance</strong> asks the gateway for your remaining SMS credit using the saved settings.</p>
+
+<h3>Automatic Notifications</h3>
+<p>Each notification can be switched on or off in the <strong>Notifications</strong> tab. Its text is edited in the <strong>Message Templates</strong> tab (required, at most 500 characters); the words in braces are replaced with real values when the message is sent.</p>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Event</th><th>Module</th><th>Values in the message</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Maintenance Assignment</td><td>Workshop</td><td>vehicle, priority, description, scheduled date</td></tr>
+      <tr><td>Parts Approval</td><td>Workshop</td><td>request number, vehicle</td></tr>
+      <tr><td>Parts Shortage Alert</td><td>Workshop</td><td>part name, current stock, minimum stock</td></tr>
+      <tr><td>Maintenance Completion</td><td>Workshop</td><td>vehicle, technician, status, cost</td></tr>
+      <tr><td>Trip Assignment</td><td>Trips</td><td>driver, vehicle, origin, destination, departure time, customer</td></tr>
+      <tr><td>Trip Status Updates</td><td>Trips</td><td>origin, destination, vehicle, status, update message</td></tr>
+      <tr><td>Trip Completion</td><td>Trips</td><td>origin, destination, driver, vehicle, completion time</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>Phone Number Format</h3>
+<div class="card mb-3">
+  <div class="card-header">Tanzanian numbers</div>
+  <div class="card-body">
+    <p>Numbers are converted automatically to the international format <code>255XXXXXXXXX</code> (12 digits, no plus sign):</p>
+    <ul class="mb-0">
+      <li><code>0712345678</code> → <code>255712345678</code> (the leading zero is replaced by 255)</li>
+      <li><code>+255712345678</code> → <code>255712345678</code> (spaces and symbols are removed)</li>
+      <li><code>712345678</code> → <code>255712345678</code> (9-digit numbers get 255 in front)</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Testing</h3>
+<p>The <strong>Test SMS</strong> tab sends a message to any number with the saved settings. Quick templates fill in a connectivity, maintenance or trip test message. The result shows whether the gateway accepted the message.</p>
+
+<h3>Troubleshooting</h3>
+<div class="card border-danger-subtle">
+  <div class="card-body">
+    <h4>Messages are not sent</h4>
+    <ul>
+      <li>Check the SMS balance</li>
+      <li>Check that the notification is switched on</li>
+      <li>Check the username, password and sender ID, and that the server can reach the internet</li>
+    </ul>
+    <h4>Invalid phone numbers</h4>
+    <ul>
+      <li>Use a valid Tanzanian mobile number (9 digits after 255 or 0)</li>
+      <li>Keep the recipient's phone number up to date in their driver or employee record</li>
+    </ul>
+    <h4>Gateway refuses the login</h4>
+    <ul class="mb-0">
+      <li>Enter the password (and token, if used) again and save</li>
+      <li>Contact OVAL support if the credentials are correct</li>
+    </ul>
+  </div>
+</div>

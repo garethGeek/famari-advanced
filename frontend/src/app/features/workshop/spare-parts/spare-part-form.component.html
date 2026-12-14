@@ -1,0 +1,136 @@
+<app-page-header
+  [title]="editing() ? 'Edit Spare Part' : 'Add New Spare Part'"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Spare Parts', link: '/workshop/spare-parts' }, { label: editing() ? 'Edit' : 'Add' }]"
+>
+  <a routerLink="/workshop/spare-parts" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Parts</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-gear me-2"></i>Basic Information</h2>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label required" for="sp-name">Part Name</label>
+          <input id="sp-name" class="form-control" formControlName="name" placeholder="Part Name" (input)="suggestPartNumber()" />
+          <app-field-error [control]="form.controls.name" label="Part name" [server]="serverErrors()['name']" [tick]="tick()" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label required" for="sp-number">Part Number</label>
+          <input id="sp-number" class="form-control" formControlName="partNumber" placeholder="Part Number" (input)="partNumberInput()" />
+          @if (!editing()) {
+            <div class="form-text">Generated from the category and name; you can type your own.</div>
+          }
+          <app-field-error [control]="form.controls.partNumber" label="Part number" [server]="serverErrors()['partNumber']" [tick]="tick()" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label required" for="sp-category">Category</label>
+          <select id="sp-category" class="form-select" formControlName="category" (change)="suggestPartNumber()">
+            <option value="">Select Category</option>
+            @for (c of categories; track c.value) {
+              <option [value]="c.value">{{ c.label }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.category" label="Category" [server]="serverErrors()['category']" [tick]="tick()" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="sp-supplier">Supplier</label>
+          <input id="sp-supplier" class="form-control" formControlName="supplier" placeholder="Supplier" />
+          <app-field-error [control]="form.controls.supplier" label="Supplier" [server]="serverErrors()['supplier']" [tick]="tick()" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="sp-brand">Manufacturer</label>
+          <input id="sp-brand" class="form-control" formControlName="brand" placeholder="Manufacturer" />
+          <app-field-error [control]="form.controls.brand" label="Manufacturer" [server]="serverErrors()['brand']" [tick]="tick()" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label required" for="sp-cost">Unit Cost</label>
+          <input id="sp-cost" type="number" step="0.01" min="0" class="form-control" formControlName="unitCost" placeholder="Unit Cost" (change)="suggestMinimumStock()" />
+          <app-field-error [control]="form.controls.unitCost" label="Unit cost" [server]="serverErrors()['unitCost']" [tick]="tick()" />
+        </div>
+      </div>
+
+      <h2 class="h6 mt-4 mb-3"><i class="bi bi-box-seam me-2"></i>Stock Information</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" [class.required]="!editing()" for="sp-stock">{{ editing() ? 'Current Stock' : 'Initial Stock' }}</label>
+          <input id="sp-stock" type="number" min="0" class="form-control" formControlName="stockQuantity" placeholder="Current Stock" />
+          @if (editing()) {
+            <div class="form-text">Use "Update Stock" on the parts list to change the quantity.</div>
+          }
+          <app-field-error [control]="form.controls.stockQuantity" label="Stock quantity" [server]="serverErrors()['stockQuantity']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="sp-min">Minimum Stock Level</label>
+          <input id="sp-min" type="number" min="1" class="form-control" formControlName="minimumStock" placeholder="Min Stock Level" />
+          @if (minimumAboveStock()) {
+            <div class="form-text text-warning">Minimum stock level is higher than initial stock quantity.</div>
+          }
+          <app-field-error [control]="form.controls.minimumStock" label="Minimum stock level" [server]="serverErrors()['minimumStock']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" [class.required]="form.controls.unit.hasValidator(requiredValidator)" for="sp-unit">Unit</label>
+          <select id="sp-unit" class="form-select" formControlName="unit">
+            <option value="">Select Unit</option>
+            @for (u of units; track u.value) {
+              <option [value]="u.value">{{ u.label }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.unit" label="Unit" [server]="serverErrors()['unit']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="sp-location">Storage Location</label>
+          <input id="sp-location" class="form-control" formControlName="location" placeholder="Storage Location" />
+          <app-field-error [control]="form.controls.location" label="Location" [server]="serverErrors()['location']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="sp-warranty">Warranty Period</label>
+          <div class="input-group">
+            <input id="sp-warranty" type="number" min="0" class="form-control" formControlName="warrantyPeriod" placeholder="Warranty Period" />
+            <span class="input-group-text">months</span>
+          </div>
+          <app-field-error [control]="form.controls.warrantyPeriod" label="Warranty period" [server]="serverErrors()['warrantyPeriod']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="sp-status">Status</label>
+          <select id="sp-status" class="form-select" formControlName="status">
+            @for (s of statuses; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <h2 class="h6 mt-4 mb-3"><i class="bi bi-info-circle me-2"></i>Additional Information</h2>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="sp-description">Description</label>
+          <textarea id="sp-description" rows="3" class="form-control" formControlName="description" placeholder="Detailed description of the part"></textarea>
+          <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="sp-compat">Compatible Vehicles</label>
+          <textarea id="sp-compat" rows="3" class="form-control" formControlName="modelCompatibility" placeholder="Compatible vehicle models (e.g., Toyota Hiace 2015-2020, Ford Transit)"></textarea>
+          <app-field-error [control]="form.controls.modelCompatibility" label="Compatible vehicles" [server]="serverErrors()['modelCompatibility']" [tick]="tick()" />
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input id="sp-critical" type="checkbox" class="form-check-input" formControlName="isCritical" />
+            <label class="form-check-label" for="sp-critical">Critical Part (requires special handling)</label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white text-end">
+      <a routerLink="/workshop/spare-parts" class="btn btn-light me-2">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        <i class="bi bi-save me-1"></i>{{ editing() ? 'Update Part' : 'Save Part' }}
+      </button>
+    </div>
+  </form>
+}

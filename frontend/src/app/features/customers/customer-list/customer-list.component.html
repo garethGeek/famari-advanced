@@ -1,0 +1,98 @@
+<app-page-header title="Customers Management" [breadcrumbs]="[{ label: 'Customers' }]">
+  <a routerLink="/customers/orders" class="btn btn-light border"><i class="bi bi-bag me-1"></i>Orders</a>
+  <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>Add New Customer</button>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input
+          type="search"
+          class="form-control"
+          placeholder="Search name, email, phone or address"
+          (input)="list.search($any($event.target).value)"
+          aria-label="Search customers"
+        />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('type', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">All types</option>
+          @for (t of types; track t) {
+            <option [value]="t">{{ t | humanize }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s | humanize }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No customers found. Get started by adding your first customer." icon="people">
+      <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>Add First Customer</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('id')">ID</th>
+            <th class="sortable" (click)="list.sort('name')">Name</th>
+            <th class="sortable" (click)="list.sort('type')">Type</th>
+            <th class="sortable" (click)="list.sort('email')">Email</th>
+            <th>Phone</th>
+            <th>Address</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of list.items(); track c.id) {
+            <tr>
+              <td class="text-muted">{{ c.id }}</td>
+              <td><a [routerLink]="['/customers', c.id]" class="fw-semibold text-decoration-none">{{ c.name }}</a></td>
+              <td><span class="badge text-bg-primary">{{ c.type | humanize }}</span></td>
+              <td>
+                @if (c.email) {
+                  <a [href]="'mailto:' + c.email">{{ c.email }}</a>
+                }
+              </td>
+              <td>
+                @if (c.phone) {
+                  <a [href]="'tel:' + c.phone">{{ c.phone }}</a>
+                }
+              </td>
+              <td class="small" [title]="c.address ?? ''">
+                @if (c.address) {
+                  {{ c.address | slice: 0 : 50 }}{{ c.address.length > 50 ? '…' : '' }}
+                } @else {
+                  <span class="text-muted">N/A</span>
+                }
+              </td>
+              <td><app-status-badge [status]="c.status" /></td>
+              <td class="table-actions">
+                <a [routerLink]="['/customers', c.id]" class="btn btn-sm btn-outline-info me-1" title="View details"><i class="bi bi-eye"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-warning me-1" (click)="openEdit(c)" title="Edit"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(c)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-customer-form-modal [open]="formOpen()" [customer]="editing()" (saved)="onSaved()" (closed)="formOpen.set(false)" />

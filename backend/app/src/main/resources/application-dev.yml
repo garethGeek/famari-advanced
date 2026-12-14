@@ -1,0 +1,10 @@
+# Development profile (default). Do NOT use these values in production.
+app:
+  security:
+    jwt:
+      # Dev-only signing key. Production must set JWT_SECRET (at least 32 characters).
+      secret: ${JWT_SECRET:dev-only-famari-advanced-jwt-secret-change-me-0123456789}
+
+logging:
+  level:
+    com.famari: DEBUG

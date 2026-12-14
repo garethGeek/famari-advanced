@@ -1,0 +1,96 @@
+<app-page-header title="Supplier Details" [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Suppliers', link: '/inventory/suppliers' }, { label: 'View' }]">
+  <a routerLink="/inventory/suppliers" class="btn btn-light"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  @if (supplier(); as s) {
+    <a [routerLink]="['/inventory/suppliers', s.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (supplier(); as s) {
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span>Supplier Information</span>
+          <app-status-badge [status]="s.status" />
+        </div>
+        <div class="card-body">
+          <dl class="row detail-list mb-0">
+            <dt class="col-sm-4">Name</dt>
+            <dd class="col-sm-8 fw-semibold">{{ s.name }}</dd>
+            <dt class="col-sm-4">Contact Person</dt>
+            <dd class="col-sm-8">{{ s.contactPerson || 'N/A' }}</dd>
+            <dt class="col-sm-4">Phone</dt>
+            <dd class="col-sm-8">
+              @if (s.phone) {
+                <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
+              } @else {
+                N/A
+              }
+            </dd>
+            <dt class="col-sm-4">Email</dt>
+            <dd class="col-sm-8">
+              @if (s.email) {
+                <a [href]="'mailto:' + s.email">{{ s.email }}</a>
+              } @else {
+                N/A
+              }
+            </dd>
+            <dt class="col-sm-4">Address</dt>
+            <dd class="col-sm-8" style="white-space: pre-line">{{ s.address || 'N/A' }}</dd>
+            <dt class="col-sm-4">Tax Number</dt>
+            <dd class="col-sm-8">{{ s.taxNumber || 'N/A' }}</dd>
+            <dt class="col-sm-4">Created</dt>
+            <dd class="col-sm-8 small text-muted">{{ s.createdAt | date: 'medium' }} @if (s.createdBy) { by {{ s.createdBy }} }</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card h-100">
+        <div class="card-header">Items supplied</div>
+        <div class="card-body">
+          <div class="display-6 fw-semibold">{{ s.itemCount ?? 0 }}</div>
+          <div class="text-muted small">inventory item(s) linked to this supplier</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header">Items</div>
+        @if (loadingItems()) {
+          <app-loading />
+        } @else if (!supplied().length) {
+          <app-empty-state message="No inventory items are linked to this supplier." icon="box-seam" />
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Item Code</th>
+                  <th>Item Name</th>
+                  <th class="text-end">Quantity</th>
+                  <th class="text-end">Unit Price</th>
+                  <th>Stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of supplied(); track i.id) {
+                  <tr>
+                    <td>{{ i.sku }}</td>
+                    <td><a [routerLink]="['/inventory/items', i.id]">{{ i.name }}</a></td>
+                    <td class="text-end">{{ i.quantityInStock }} {{ i.unitOfMeasure }}</td>
+                    <td class="text-end">{{ i.unitPrice | money }}</td>
+                    <td><app-status-badge [status]="i.stockLevel" [color]="levelColor(i.stockLevel)" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

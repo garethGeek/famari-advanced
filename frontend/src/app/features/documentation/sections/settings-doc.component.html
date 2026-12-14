@@ -1,0 +1,28 @@
+<h2>System Settings</h2>
+<p class="lead">Where administrators check the system configuration, manage users and set up integrations.</p>
+
+<h3>Settings Page</h3>
+<p>Open <a routerLink="/settings">Settings</a> from the menu. It links to:</p>
+<ul>
+  <li><a routerLink="/settings/general">General Settings</a>: company name, time zone (Africa/Dar_es_Salaam), currency (TZS) and date format, plus version information. These come from the server configuration and are shown read-only.</li>
+  <li><a routerLink="/admin/users">User Management</a>: user accounts and roles (Admin menu).</li>
+  <li><a routerLink="/settings/integrations">Integrations</a>: GPS tracking, email, ZKTeco devices and SMS, with links to the screens that manage them.</li>
+  <li><a routerLink="/settings/sms">SMS Settings</a>: gateway credentials, notification switches, message templates and test messages (see <a routerLink="/documentation/sms">SMS Integration</a>).</li>
+  <li><a routerLink="/settings/users">User Settings</a>: the default role, password, session and lockout rules that apply to all users (read-only).</li>
+</ul>
+
+<h3>User Administration</h3>
+<p>The Admin menu is visible to super administrators and administrators:</p>
+<ul>
+  <li><a routerLink="/admin/users">Users</a>: add, edit, enable, disable, unlock and delete accounts and choose their roles. New users are sent a welcome email (when email is configured on the server) and must change their password at first sign-in.</li>
+  <li><a routerLink="/admin/roles">Roles &amp; Permissions</a>: see which permissions each role has.</li>
+  <li><a routerLink="/admin/audit-logs">Audit Logs</a>: who did what and when (sign-ins, changes to records, stock movements, settings changes).</li>
+</ul>
+
+<h3>Security Rules</h3>
+<ul>
+  <li>Passwords: 8 to 100 characters with at least one letter and one number</li>
+  <li>Five wrong passwords lock the account for 15 minutes (an administrator can unlock it)</li>
+  <li>Self-registered users must verify their email address</li>
+  <li>A session lasts 8 hours and is renewed automatically for up to 7 days</li>
+</ul>

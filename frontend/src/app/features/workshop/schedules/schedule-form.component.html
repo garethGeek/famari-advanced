@@ -1,0 +1,98 @@
+<app-page-header
+  [title]="editing() ? 'Edit Maintenance Schedule' : 'Schedule Maintenance'"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Schedules', link: '/workshop/schedules' }, { label: editing() ? 'Edit' : 'Schedule' }]"
+>
+  <a routerLink="/workshop/schedules" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Schedules</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card-body">
+      <h2 class="h6 mb-3"><i class="bi bi-calendar-event me-2"></i>Schedule Details</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label required" for="ms-vehicle">Vehicle</label>
+          <select id="ms-vehicle" class="form-select" formControlName="vehicleId">
+            <option [ngValue]="null">Select Vehicle</option>
+            @for (v of vehicles(); track v.id) {
+              <option [ngValue]="v.id">{{ v.name }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="ms-type">Maintenance Type</label>
+          <select id="ms-type" class="form-select" formControlName="scheduleType">
+            <option value="">Select Maintenance Type</option>
+            @for (t of types; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.scheduleType" label="Maintenance type" [server]="serverErrors()['scheduleType']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="ms-date">Scheduled Date</label>
+          <input id="ms-date" type="date" class="form-control" formControlName="scheduledDate" [min]="editing() ? null : minDate" />
+          <app-field-error [control]="form.controls.scheduledDate" label="Scheduled date" [server]="serverErrors()['scheduledDate']" [tick]="tick()" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="ms-hours">Estimated Hours</label>
+          <div class="input-group">
+            <input id="ms-hours" type="number" step="0.5" min="0" max="200" class="form-control" formControlName="estimatedHours" />
+            <span class="input-group-text">hours</span>
+          </div>
+          <app-field-error [control]="form.controls.estimatedHours" label="Estimated hours" [server]="serverErrors()['estimatedHours']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="ms-assigned">Assigned Technician</label>
+          <input id="ms-assigned" class="form-control" formControlName="assignedTo" />
+          <app-field-error [control]="form.controls.assignedTo" label="Assigned technician" [server]="serverErrors()['assignedTo']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="ms-priority">Priority</label>
+          <select id="ms-priority" class="form-select" formControlName="priority">
+            @for (p of priorities; track p.value) {
+              <option [value]="p.value">{{ p.label }}</option>
+            }
+          </select>
+        </div>
+        @if (editing()) {
+          <div class="col-md-4">
+            <label class="form-label required" for="ms-status">Status</label>
+            <select id="ms-status" class="form-select" formControlName="status">
+              @for (s of statuses; track s.value) {
+                <option [value]="s.value">{{ s.label }}</option>
+              }
+            </select>
+            <app-field-error [control]="form.controls.status" label="Status" [server]="serverErrors()['status']" [tick]="tick()" />
+          </div>
+        }
+      </div>
+
+      <h2 class="h6 mt-4 mb-3"><i class="bi bi-info-circle me-2"></i>Additional Information</h2>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="ms-next">Next Service</label>
+          <input id="ms-next" class="form-control bg-light" readonly [value]="nextServiceDate() ? (nextServiceDate() | date: 'mediumDate') : ''" placeholder="Auto-calculated" />
+          <div class="form-text">Automatically calculated based on maintenance type.</div>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="ms-description">Notes</label>
+          <textarea id="ms-description" rows="2" class="form-control" formControlName="description" placeholder="Additional notes or special instructions"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white text-end">
+      <a routerLink="/workshop/schedules" class="btn btn-light me-2">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-1"></span>
+        }
+        <i class="bi bi-save me-1"></i>{{ editing() ? 'Update Schedule' : 'Schedule Maintenance' }}
+      </button>
+    </div>
+  </form>
+}

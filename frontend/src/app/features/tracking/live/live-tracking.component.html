@@ -1,0 +1,134 @@
+<app-page-header title="Live Vehicle Tracking" [breadcrumbs]="[{ label: 'GPS Tracking', link: '/tracking' }, { label: 'Live Tracking' }]">
+  <a routerLink="/tracking" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+  <button type="button" class="btn btn-primary" (click)="load()" [disabled]="loading()">
+    <i class="bi bi-arrow-clockwise me-1" [class.spin]="loading()"></i>Refresh
+  </button>
+</app-page-header>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Live Map</span>
+        <div class="d-flex flex-wrap gap-3 small fw-normal">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="live-auto" [checked]="autoRefresh()" (change)="toggleAutoRefresh($any($event.target).checked)" />
+            <label class="form-check-label" for="live-auto">Auto refresh (30s)</label>
+          </div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="live-offline" [checked]="showOffline()" (change)="showOffline.set($any($event.target).checked)" />
+            <label class="form-check-label" for="live-offline">Show offline vehicles</label>
+          </div>
+          @if (lastRefresh(); as t) {
+            <span class="text-muted">Updated {{ t | date: 'HH:mm:ss' }}</span>
+          }
+        </div>
+      </div>
+      <div class="card-body p-2">
+        <app-map [markers]="markers()" [polylines]="polylines()" [fitToData]="fitToData()" height="600px" (markerClick)="select($event)" />
+        <div class="d-flex flex-wrap gap-3 small text-muted mt-2 px-1">
+          <span><span class="status-dot" style="background: #1ab394"></span> Online</span>
+          <span><span class="status-dot" style="background: #ed5565"></span> Offline (last known position)</span>
+          @if (routeHistory(); as h) {
+            <span class="text-primary"><i class="bi bi-bezier2"></i> Route of {{ h.vehicleRegistrationNumber }}: {{ h.stats.distanceKm }} km, {{ h.points.length }} points{{ h.truncated ? ' (limited)' : '' }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    @if (selected(); as s) {
+      <div class="card mb-3 border-primary">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-truck me-1"></i>{{ s.registrationNumber }}</span>
+          <button type="button" class="btn-close" aria-label="Clear selection" (click)="clearSelection()"></button>
+        </div>
+        <div class="card-body small">
+          <dl class="row mb-2 detail-list">
+            <dt class="col-5">Vehicle</dt>
+            <dd class="col-7">{{ s.make }} {{ s.model }}</dd>
+            <dt class="col-5">Status</dt>
+            <dd class="col-7"><span class="badge" [class]="s.online ? 'badge text-bg-success' : 'badge text-bg-danger'">{{ s.online ? 'Online' : 'Offline' }}</span></dd>
+            <dt class="col-5">Speed</dt>
+            <dd class="col-7">{{ s.speed ?? 0 }} km/h @if (s.heading) { <span class="text-muted">({{ s.heading }}°)</span> }</dd>
+            @if (s.ignition !== null) {
+              <dt class="col-5">Ignition</dt>
+              <dd class="col-7">{{ s.ignition ? 'On' : 'Off' }}</dd>
+            }
+            @if (s.fuelLevel !== null || s.sensorFuelLevel !== null) {
+              <dt class="col-5">Fuel</dt>
+              <dd class="col-7">{{ (s.fuelLevel ?? s.sensorFuelLevel ?? 0).toFixed(0) }}%</dd>
+            }
+            <dt class="col-5">Last update</dt>
+            <dd class="col-7">{{ s.lastUpdate | timeAgo: 'No data' }}</dd>
+            @if (s.address) {
+              <dt class="col-5">Address</dt>
+              <dd class="col-7">{{ s.address }}</dd>
+            }
+            @if (s.latitude !== null) {
+              <dt class="col-5">Coordinates</dt>
+              <dd class="col-7">{{ s.latitude }}, {{ s.longitude }}</dd>
+            }
+          </dl>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="toggleRoute()" [disabled]="routeLoading()">
+              @if (routeLoading()) {
+                <span class="spinner-border spinner-border-sm me-1"></span>
+              }
+              <i class="bi bi-bezier2 me-1"></i>{{ routeHistory() ? 'Hide route' : 'Route (last ' + routeHours + ' h)' }}
+            </button>
+            <a class="btn btn-sm btn-outline-secondary" routerLink="/tracking/trips" [queryParams]="{ vehicleId: s.vehicleId }"><i class="bi bi-list-ul me-1"></i>View Trips</a>
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Vehicle List</span>
+        <span class="badge text-bg-primary">{{ positions().length }} vehicles · {{ onlineCount() }} online</span>
+      </div>
+      <div class="list-group list-group-flush overflow-auto" style="max-height: 520px">
+        @if (!loaded()) {
+          <app-loading />
+        } @else {
+          @for (p of positions(); track p.trackingDeviceId) {
+            <button type="button" class="list-group-item list-group-item-action" [class.active]="p.vehicleId === selectedId()" (click)="select(p.vehicleId)">
+              <div class="d-flex justify-content-between align-items-center">
+                <span><span class="status-dot" [style.background]="p.online ? '#1ab394' : '#ed5565'"></span><strong>{{ p.registrationNumber }}</strong></span>
+                <span class="small"><i class="bi bi-speedometer2"></i> {{ p.speed ?? 0 }} km/h</span>
+              </div>
+              <div class="small" [class.text-muted]="p.vehicleId !== selectedId()">{{ p.make }} {{ p.model }}</div>
+              <div class="small" [class.text-muted]="p.vehicleId !== selectedId()">
+                {{ p.lastUpdate ? 'Updated ' + (p.lastUpdate | timeAgo) : 'No data' }}
+                @if (p.latitude === null) { · no position yet }
+              </div>
+              @if (p.sensorFuelLevel !== null) {
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <small>Fuel:</small>
+                  <div class="progress flex-grow-1" style="height: 5px">
+                    <div class="progress-bar" [style.width.%]="percentWidth(p.sensorFuelLevel)"></div>
+                  </div>
+                  <small>{{ p.sensorFuelLevel.toFixed(0) }}%</small>
+                </div>
+              }
+            </button>
+          } @empty {
+            <app-empty-state icon="broadcast" message="No tracked vehicles. Assign tracking devices to vehicles first." />
+          }
+        }
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Quick Actions</div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6"><a routerLink="/tracking/trips" class="btn btn-info text-white btn-sm w-100"><i class="bi bi-list-ul me-1"></i>View Trips</a></div>
+          <div class="col-6"><a routerLink="/tracking/reports" class="btn btn-success btn-sm w-100"><i class="bi bi-bar-chart me-1"></i>Reports</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

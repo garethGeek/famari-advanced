@@ -1,0 +1,101 @@
+<app-page-header title="Revenue Management" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Revenue' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Record Revenue</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Revenue" [value]="summary()?.totalRevenue | money: 'TZS' : 0" icon="graph-up" color="primary" [note]="(summary()?.totalRecords ?? 0) + ' records'" /></div>
+  <div class="col"><app-stat-card label="Pending" [value]="summary()?.pendingRevenue | money: 'TZS' : 0" icon="hourglass-split" color="warning" note="Amount due" /></div>
+  <div class="col"><app-stat-card label="Overdue" [value]="summary()?.overdueRevenue | money: 'TZS' : 0" icon="exclamation-triangle" color="danger" note="Pending over 30 days" /></div>
+  <div class="col"><app-stat-card label="Received" [value]="summary()?.receivedRevenue | money: 'TZS' : 0" icon="check-circle" color="success" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search number, description, reference, customer"
+          (input)="list.search($any($event.target).value)" aria-label="Search revenue" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('category', $any($event.target).value)" aria-label="Filter by category">
+          <option value="">All categories</option>
+          @for (c of categories; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateFrom', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateTo', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No revenue records found. Start by recording your first revenue." icon="graph-up">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Record Revenue</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('revenueNumber')">Revenue #</th>
+            <th>Customer</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th class="sortable text-end" (click)="list.sort('totalAmount')">Amount</th>
+            <th class="sortable" (click)="list.sort('revenueDate')">Date</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of list.items(); track r.id) {
+            <tr [class.table-danger]="r.overdue">
+              <td class="text-nowrap"><a [routerLink]="[r.id]" class="fw-semibold">{{ r.revenueNumber }}</a></td>
+              <td>{{ r.customerName ?? 'N/A' }}</td>
+              <td>{{ categoryLabel(r.category) }}</td>
+              <td>{{ r.description | slice: 0 : 50 }}{{ r.description.length > 50 ? '…' : '' }}</td>
+              <td class="text-end text-nowrap">
+                <span class="fw-semibold">{{ r.totalAmount | money: r.currency }}</span>
+                @if (r.amountDue > 0) { <div><small class="text-muted">Due: {{ r.amountDue | money: r.currency }}</small></div> }
+              </td>
+              <td class="text-nowrap">{{ r.revenueDate | date: 'mediumDate' }}</td>
+              <td>
+                <app-status-badge [status]="r.paymentStatus" />
+                @if (r.overdue && r.paymentStatus !== 'OVERDUE') { <app-status-badge status="OVERDUE" class="ms-1" /> }
+              </td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[r.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[r.id, 'edit']" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                @if (r.amountDue > 0 && r.paymentStatus !== 'RECEIVED') {
+                  <button type="button" class="btn btn-sm btn-outline-success ms-1" (click)="openPayment(r)" title="Record Payment"><i class="bi bi-cash-coin"></i></button>
+                }
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(r)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-modal [open]="!!paying()" [title]="'Record Payment — ' + (paying()?.revenueNumber ?? '')" (closed)="paying.set(null)">
+  @if (paying(); as r) {
+    <app-finance-payment-form [amountDue]="r.amountDue" [currency]="r.currency" [methods]="paymentMethods" [saving]="saving()"
+      [serverErrors]="paymentErrors()" [showCancel]="true" (submitted)="recordPayment($event)" (cancelled)="paying.set(null)" />
+  }
+</app-modal>

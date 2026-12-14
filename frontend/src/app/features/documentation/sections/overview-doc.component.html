@@ -1,0 +1,64 @@
+<h2>System Overview</h2>
+<p class="lead">FAMARI is a web system for running a transportation and logistics business: the fleet, trips, workshop, fuel, staff, customers, stores and accounts all live in one application.</p>
+
+<h3>Key Features</h3>
+<div class="row g-3">
+  <div class="col-md-6">
+    <ul class="list-group">
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Fleet management (vehicles and drivers)</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Trip scheduling and GPS tracking</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Workshop: maintenance, job cards, spare parts and requisitions</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Fuel records, fuel stations and fuel sensors</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Customers and transport orders</li>
+    </ul>
+  </div>
+  <div class="col-md-6">
+    <ul class="list-group">
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Finance and double-entry accounting</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Inventory: items, suppliers and stock movements</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>HR: employees, attendance (ZKTeco devices) and payroll</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Automatic SMS notifications (OVAL SMS)</li>
+      <li class="list-group-item"><i class="bi bi-check-lg text-success me-2"></i>Dashboard and reports</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Finding Your Way</h3>
+<p>Every module is reached from the menu on the left. Groups such as <strong>Fleet &amp; Trips</strong>, <strong>Workshop</strong>, <strong>Inventory</strong> or <strong>Accounting</strong> open to show their screens. Lists have a search box, filters, sortable column headers and page numbers at the bottom; the buttons at the top right of a page add records or open related screens. Your name in the top bar opens your <a routerLink="/profile">profile</a>, where you can change your password.</p>
+
+<h3>Technical Information</h3>
+<div class="alert alert-info">
+  <ul class="mb-0">
+    <li><strong>Web application:</strong> Angular, runs in any modern browser (Chrome, Edge, Firefox, Safari)</li>
+    <li><strong>Server:</strong> Spring Boot REST API (Java 21)</li>
+    <li><strong>Database:</strong> PostgreSQL</li>
+    <li><strong>Sign-in:</strong> email and password; the session is kept with secure tokens</li>
+  </ul>
+</div>
+
+<h3>User Roles &amp; Permissions</h3>
+<p>Each user has one or more roles. A role is a set of permissions such as <code>fleet.view</code> or <code>inventory.adjust</code>; administrators can change them under <a routerLink="/admin/roles">Admin → Roles &amp; Permissions</a>.</p>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Role</th><th>Description</th><th>Typical access</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="badge text-bg-danger">Super Administrator</span></td><td>Full system access</td><td>Everything, including backups and audit log export</td></tr>
+      <tr><td><span class="badge text-bg-primary">Administrator</span></td><td>System administration and user management</td><td>All modules, users and settings</td></tr>
+      <tr><td><span class="badge text-bg-success">Manager</span></td><td>Team management and approvals</td><td>Fleet, trips, workshop (with approvals), fuel, HR, customers, reports</td></tr>
+      <tr><td><span class="badge text-bg-info">Finance Officer</span></td><td>Financial records and approvals</td><td>Finance, accounting and reports</td></tr>
+      <tr><td><span class="badge text-bg-info">HR Officer</span></td><td>Human resources</td><td>Employees, attendance and payroll</td></tr>
+      <tr><td><span class="badge text-bg-secondary">Operations User</span></td><td>Daily operational work (default role)</td><td>Fleet, trips, workshop, fuel, customers, stock movements</td></tr>
+      <tr><td><span class="badge text-bg-light border">Read-Only Auditor</span></td><td>View-only access for audits</td><td>Viewing all business modules and the audit log</td></tr>
+    </tbody>
+  </table>
+</div>
+<p class="small text-muted">The Admin menu is shown only to super administrators and administrators.</p>
+
+<h3>Currency, Dates and Time</h3>
+<ul>
+  <li><strong>Currency:</strong> Tanzanian Shilling (TZS), shown as <code>TZS 1,250,000.00</code></li>
+  <li><strong>Time zone:</strong> Africa/Dar_es_Salaam (East Africa Time)</li>
+  <li><strong>Dates</strong> are shown in your browser's format; files and the API use YYYY-MM-DD</li>
+</ul>

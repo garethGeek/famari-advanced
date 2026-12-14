@@ -1,0 +1,128 @@
+<app-page-header title="Employee Attendance" [breadcrumbs]="[{ label: 'HR' }, { label: 'Attendance' }]">
+  <a routerLink="/hr/zkteco" class="btn btn-light border"><i class="bi bi-fingerprint me-1"></i>Manage Devices</a>
+  <button type="button" class="btn btn-outline-success" (click)="exportCsv()" [disabled]="exporting()">
+    @if (exporting()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+    <i class="bi bi-download me-1"></i>Export
+  </button>
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Manual Entry</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Present" [value]="stats()?.present ?? 0" icon="lightning-charge" color="success" note="Today" /></div>
+  <div class="col"><app-stat-card label="Absent" [value]="stats()?.absent ?? 0" icon="x-circle" color="danger" [note]="'Of ' + (stats()?.totalEmployees ?? 0) + ' active employees'" /></div>
+  <div class="col"><app-stat-card label="Late Arrivals" [value]="stats()?.late ?? 0" icon="clock" color="warning" note="Today" /></div>
+  <div class="col"><app-stat-card label="Total Records" [value]="stats()?.total ?? 0" icon="database" color="primary" note="Today" /></div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header bg-white fw-semibold"><i class="bi bi-funnel me-1"></i>Filter Attendance Records</div>
+  <div class="card-body">
+    <form [formGroup]="filters" (ngSubmit)="applyFilters()" class="row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="att-start">Start Date</label>
+        <input id="att-start" type="date" class="form-control" formControlName="startDate" />
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label" for="att-end">End Date</label>
+        <input id="att-end" type="date" class="form-control" formControlName="endDate" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="att-dept">Department</label>
+        <select id="att-dept" class="form-select" formControlName="department">
+          <option value="">All Departments</option>
+          @for (d of departments(); track d.value) { <option [value]="d.value">{{ d.label }}</option> }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label" for="att-emp">Employee</label>
+        <select id="att-emp" class="form-select" formControlName="employeeId">
+          <option value="">All Employees</option>
+          @for (e of employees(); track e.id) { <option [value]="e.id">{{ e.name }} ({{ e.code }})</option> }
+        </select>
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-fill"><i class="bi bi-search me-1"></i>Filter</button>
+        <button type="button" class="btn btn-light border" (click)="resetFilters()" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">Attendance Records</div>
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No attendance records found." icon="calendar-x">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Manual Entry</a>
+      <a routerLink="/hr/zkteco" class="btn btn-light border btn-sm ms-1"><i class="bi bi-gear me-1"></i>Configure Devices</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Date</th>
+            <th>Check In</th>
+            <th>Check Out</th>
+            <th>Total Hours</th>
+            <th>Status</th>
+            <th>Source</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of list.items(); track a.id) {
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center small flex-shrink-0" style="width: 35px; height: 35px">
+                    {{ initials(a.employeeName) }}
+                  </div>
+                  <div>
+                    <a [routerLink]="['/hr/employees', a.employeeId]" class="fw-semibold text-decoration-none">{{ a.employeeName }}</a><br />
+                    <small class="text-muted">{{ a.employeeNumber }}@if (a.department) { · {{ departmentLabel(a.department) }} }</small>
+                  </div>
+                </div>
+              </td>
+              <td class="text-nowrap">{{ a.attendanceDate | date: 'mediumDate' }}</td>
+              <td>
+                @if (a.checkInTime) { <span class="badge text-bg-primary">{{ timeHm(a.checkInTime) }}</span> }
+                @else { <span class="badge text-bg-danger">Not punched</span> }
+              </td>
+              <td>
+                @if (a.checkOutTime) { <span class="badge text-bg-info">{{ timeHm(a.checkOutTime) }}</span> }
+                @else { <span class="badge text-bg-warning">Not punched</span> }
+              </td>
+              <td class="text-nowrap">
+                @if (a.totalMinutes > 0) {
+                  <strong>{{ minutesToHm(a.totalMinutes) }}</strong>
+                  @if (a.overtimeMinutes > 0) { <br /><small class="text-success">+{{ minutesToHm(a.overtimeMinutes) }} OT</small> }
+                } @else {
+                  <span class="text-muted">0h 0m</span>
+                }
+              </td>
+              <td><span class="badge" [class]="'text-bg-' + statusColors[a.status]">{{ statusLabel(a.status) }}</span></td>
+              <td>
+                @if (a.isManualEntry) {
+                  <span class="badge text-bg-info">Manual</span>
+                } @else {
+                  <span class="badge text-bg-success">Device</span>
+                  @if (a.deviceName || a.deviceId) { <br /><small class="text-muted">{{ a.deviceName ?? a.deviceId }}</small> }
+                }
+              </td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[a.id, 'edit']" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(a)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

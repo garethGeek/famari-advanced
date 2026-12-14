@@ -1,0 +1,87 @@
+<app-page-header title="Cash Receipts Management" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Cash Receipts' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Receipt</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Today's Receipts" [value]="summary()?.todayTotal | money: 'TZS' : 0" icon="calendar-day" color="success" note="Excluding cancelled" /></div>
+  <div class="col"><app-stat-card label="This Month" [value]="summary()?.monthTotal | money: 'TZS' : 0" icon="calendar-month" color="primary" note="Excluding cancelled" /></div>
+  <div class="col"><app-stat-card label="Pending" [value]="summary()?.pendingCount ?? 0" icon="hourglass-split" color="warning" note="Awaiting confirmation" /></div>
+  <div class="col"><app-stat-card label="Total Receipts" [value]="summary()?.totalReceipts ?? 0" icon="receipt-cutoff" color="info" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search receipt #, received from, reference"
+          (input)="list.search($any($event.target).value)" aria-label="Search cash receipts" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('paymentMethod', $any($event.target).value)" aria-label="Filter by payment method">
+          <option value="">All methods</option>
+          @for (m of methods; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateFrom', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateTo', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No cash receipts found." icon="receipt-cutoff">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Create First Receipt</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('receiptNumber')">Receipt #</th>
+            <th class="sortable" (click)="list.sort('receiptDate')">Date</th>
+            <th class="sortable" (click)="list.sort('receivedFrom')">From</th>
+            <th class="sortable text-end" (click)="list.sort('amount')">Amount</th>
+            <th>Payment Method</th>
+            <th>Bank Account</th>
+            <th>Reference</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of list.items(); track c.id) {
+            <tr>
+              <td class="text-nowrap"><a [routerLink]="[c.id]" class="fw-semibold">{{ c.receiptNumber }}</a></td>
+              <td class="text-nowrap">{{ c.receiptDate | date: 'mediumDate' }}</td>
+              <td>{{ c.receivedFrom }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ c.amount | money }}</td>
+              <td>{{ methodLabel(c.paymentMethod) }}</td>
+              <td>{{ c.bankAccountName ?? 'N/A' }}</td>
+              <td>{{ c.referenceNumber ?? 'N/A' }}</td>
+              <td><app-status-badge [status]="c.status" /></td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[c.id]" class="btn btn-sm btn-outline-secondary" title="View / print"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[c.id, 'edit']" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(c)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

@@ -1,0 +1,154 @@
+<app-page-header title="Chart of Accounts" [breadcrumbs]="[{ label: 'Accounting', link: '/accounting' }, { label: 'Chart of Accounts' }]">
+  <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>New Account</button>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5 g-3 mb-3">
+  <div class="col"><app-stat-card label="Assets" [value]="summary()?.totalAssets | money" icon="building" color="primary" /></div>
+  <div class="col"><app-stat-card label="Liabilities" [value]="summary()?.totalLiabilities | money" icon="credit-card" color="warning" /></div>
+  <div class="col"><app-stat-card label="Equity" [value]="summary()?.totalEquity | money" icon="pie-chart" color="info" /></div>
+  <div class="col"><app-stat-card label="Revenue" [value]="summary()?.totalRevenue | money" icon="graph-up-arrow" color="success" /></div>
+  <div class="col"><app-stat-card label="Expenses" [value]="summary()?.totalExpenses | money" icon="graph-down-arrow" color="danger" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search code or name" (input)="list.search($any($event.target).value)" aria-label="Search accounts" />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('accountType', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">All types</option>
+          @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('isActive', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No accounts found." icon="list-columns">
+      <button type="button" class="btn btn-primary btn-sm" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>New Account</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('accountCode')">Account Code</th>
+            <th class="sortable" (click)="list.sort('accountName')">Account Name</th>
+            <th class="sortable" (click)="list.sort('accountType')">Type</th>
+            <th>Subtype</th>
+            <th>Parent Account</th>
+            <th class="sortable text-end" (click)="list.sort('currentBalance')">Current Balance</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of list.items(); track a.id) {
+            <tr>
+              <td class="fw-semibold">{{ a.accountCode }}</td>
+              <td>
+                {{ a.accountName }}
+                @if (a.isSystemAccount) { <span class="badge text-bg-light border ms-1" title="System account">System</span> }
+              </td>
+              <td><span class="badge" [class]="'text-bg-' + typeColors[a.accountType]">{{ typeLabel(a.accountType) }}</span></td>
+              <td>{{ subtypeLabel(a) || '-' }}</td>
+              <td>{{ a.parentAccountCode ? a.parentAccountCode + ' - ' + a.parentAccountName : '-' }}</td>
+              <td class="text-end text-nowrap" [class.text-danger]="a.currentBalance < 0">{{ a.currentBalance | money }}</td>
+              <td>
+                <span class="badge" [class]="a.isActive ? 'text-bg-success' : 'text-bg-secondary'">{{ a.isActive ? 'Active' : 'Inactive' }}</span>
+              </td>
+              <td class="table-actions text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openEdit(a)" title="Edit"><i class="bi bi-pencil"></i></button>
+                @if (!a.isSystemAccount) {
+                  <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(a)" title="Delete"><i class="bi bi-trash"></i></button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" /></div>
+  }
+</div>
+
+<app-modal [open]="modalOpen()" [title]="editing() ? 'Edit Account ' + editing()!.accountCode : 'Create New Account'" size="lg" (closed)="closeModal()">
+  <form [formGroup]="form" (ngSubmit)="save()" id="accountForm" novalidate>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="accountCode">Account Code <span class="text-danger">*</span></label>
+        <input id="accountCode" type="text" class="form-control" formControlName="accountCode" maxlength="20" />
+        <div class="form-text">Unique identifier for the account (e.g., 1000, 2000)</div>
+        <app-field-error [control]="form.controls.accountCode" [server]="serverErrors()['accountCode']" label="Account code" [tick]="tick()" />
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="accountName">Account Name <span class="text-danger">*</span></label>
+        <input id="accountName" type="text" class="form-control" formControlName="accountName" />
+        <app-field-error [control]="form.controls.accountName" [server]="serverErrors()['accountName']" label="Account name" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="accountType">Account Type <span class="text-danger">*</span></label>
+        <select id="accountType" class="form-select" formControlName="accountType" (change)="onTypeChange()">
+          <option value="">Select Account Type</option>
+          @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+        </select>
+        <app-field-error [control]="form.controls.accountType" [server]="serverErrors()['accountType']" label="Account type" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="accountSubtype">Account Subtype</label>
+        <select id="accountSubtype" class="form-select" formControlName="accountSubtype">
+          <option value="">Default for the type</option>
+          @for (s of subtypes(); track s.value) { <option [value]="s.value">{{ s.label }}</option> }
+        </select>
+        <div class="form-text">Optional subtype classification</div>
+        <app-field-error [server]="serverErrors()['accountSubtype']" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="parentAccountId">Parent Account</label>
+        <select id="parentAccountId" class="form-select" formControlName="parentAccountId">
+          <option [ngValue]="null">No Parent Account</option>
+          @for (p of parentOptions(); track p.id) { <option [ngValue]="p.id">{{ p.name }}</option> }
+        </select>
+        <app-field-error [server]="serverErrors()['parentAccountId']" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="openingBalance">Opening Balance</label>
+        <input id="openingBalance" type="number" step="0.01" class="form-control" formControlName="openingBalance" />
+        <div class="form-text">Starting balance for this account</div>
+        <app-field-error [server]="serverErrors()['openingBalance']" />
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="description">Description</label>
+        <textarea id="description" rows="3" class="form-control" formControlName="description"></textarea>
+        <app-field-error [control]="form.controls.description" [server]="serverErrors()['description']" label="Description" [tick]="tick()" />
+      </div>
+      <div class="col-12">
+        <div class="form-check form-switch">
+          <input id="isActive" type="checkbox" class="form-check-input" formControlName="isActive" />
+          <label class="form-check-label" for="isActive">Active</label>
+        </div>
+      </div>
+      @if (editing()?.isSystemAccount) {
+        <div class="col-12"><div class="alert alert-info mb-0 py-2">System accounts keep their code and type.</div></div>
+      }
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+    <button type="submit" form="accountForm" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+      {{ editing() ? 'Save Changes' : 'Create Account' }}
+    </button>
+  </ng-container>
+</app-modal>

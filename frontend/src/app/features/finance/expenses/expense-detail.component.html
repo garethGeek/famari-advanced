@@ -1,0 +1,90 @@
+<app-page-header title="Expense Details" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Expenses', link: '/finance/expenses' }, { label: 'Details' }]">
+  <a routerLink="/finance/expenses" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Expenses</a>
+  @if (expense(); as e) {
+    <a [routerLink]="['/finance/expenses', e.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (expense(); as e) {
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <dl class="row mb-0 small">
+                <dt class="col-5">Expense Date</dt><dd class="col-7">{{ e.expenseDate | date: 'mediumDate' }}</dd>
+                <dt class="col-5">Category</dt><dd class="col-7"><span class="badge text-bg-info">{{ e.categoryLabel }}</span></dd>
+                <dt class="col-5">Amount</dt><dd class="col-7"><span class="fs-5 fw-bold text-success">{{ e.amount | money }}</span></dd>
+                <dt class="col-5">Vehicle</dt>
+                <dd class="col-7">
+                  @if (e.vehicle; as v) {
+                    <strong>{{ v.make }} {{ v.model }}</strong><br /><small class="text-muted">{{ v.registrationNumber }}</small>
+                  } @else {
+                    <span class="text-muted">General Expense</span>
+                  }
+                </dd>
+              </dl>
+            </div>
+            <div class="col-md-6">
+              <dl class="row mb-0 small">
+                <dt class="col-5">Vendor</dt><dd class="col-7">{{ e.vendor ?? 'N/A' }}</dd>
+                <dt class="col-5">Receipt Number</dt><dd class="col-7">{{ e.receiptNumber ?? 'N/A' }}</dd>
+                <dt class="col-5">Payment Method</dt>
+                <dd class="col-7">
+                  @if (e.paymentMethod) { <span class="badge text-bg-secondary">{{ methodLabel(e.paymentMethod) }}</span> } @else { <span class="text-muted">N/A</span> }
+                </dd>
+                <dt class="col-5">Created</dt><dd class="col-7">{{ e.createdAt | date: 'MMM d, y \'at\' h:mm a' }}</dd>
+                <dt class="col-5">Last Updated</dt><dd class="col-7">{{ e.updatedAt | date: 'MMM d, y \'at\' h:mm a' }}</dd>
+              </dl>
+            </div>
+          </div>
+          <hr />
+          <div class="small fw-semibold text-muted mb-1">Description</div>
+          <p class="mb-0" style="white-space: pre-line">{{ e.description }}</p>
+        </div>
+      </div>
+
+      @if (e.vehicle; as v) {
+        <div class="card mb-3">
+          <div class="card-header fw-semibold"><i class="bi bi-truck me-1"></i>Vehicle Information</div>
+          <div class="card-body">
+            <h2 class="h5 mb-0">{{ v.make }} {{ v.model }}</h2>
+            <p class="text-muted">{{ v.registrationNumber }}</p>
+            <dl class="row mb-0 small">
+              <dt class="col-sm-3">Year</dt><dd class="col-sm-9">{{ v.year ?? 'N/A' }}</dd>
+              <dt class="col-sm-3">Type</dt><dd class="col-sm-9">{{ v.type | humanize }}</dd>
+              <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><app-status-badge [status]="v.status" /></dd>
+              <dt class="col-sm-3">Mileage</dt><dd class="col-sm-9">{{ (v.currentMileage ?? 0) | number: '1.0-0' }} km</dd>
+            </dl>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-lightning me-1"></i>Quick Actions</div>
+        <div class="card-body d-grid gap-2">
+          <a [routerLink]="['/finance/expenses', e.id, 'edit']" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit Expense</a>
+          <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete Expense</button>
+          <a routerLink="/finance/expenses/new" class="btn btn-outline-success"><i class="bi bi-plus-lg me-1"></i>Add New Expense</a>
+        </div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-header fw-semibold"><i class="bi bi-pie-chart me-1"></i>Category Statistics</div>
+        <div class="card-body small">
+          <p class="text-muted">Your expenses in the <strong>{{ e.categoryLabel }}</strong> category.</p>
+          @if (categoryStats(); as s) {
+            <dl class="row mb-0">
+              <dt class="col-6">Total spent</dt><dd class="col-6">{{ s.total | money }}</dd>
+              <dt class="col-6">Records</dt><dd class="col-6">{{ s.count }}</dd>
+            </dl>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

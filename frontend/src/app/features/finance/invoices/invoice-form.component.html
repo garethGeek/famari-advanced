@@ -1,0 +1,152 @@
+<app-page-header [title]="isEdit() ? 'Edit Invoice' : 'Create New Invoice'"
+  [breadcrumbs]="[{ label: 'Finance' }, { label: 'Invoices', link: '/finance/invoices' }, { label: isEdit() ? 'Edit' : 'Create' }]">
+  <a [routerLink]="isEdit() ? ['/finance/invoices', id()] : '/finance/invoices'" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  @if (invoice(); as inv) {
+    @if (inv.amountPaid > 0) {
+      <div class="alert alert-warning small">
+        {{ inv.invoiceNumber }} already has {{ inv.amountPaid | money: inv.currency }} paid. The new total may not be lower than that.
+      </div>
+    }
+  }
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="card mb-3">
+      <div class="card-header fw-semibold"><i class="bi bi-person-lines-fill me-1"></i>Customer and Dates</div>
+      <div class="card-body">
+        <app-finance-related-fields [customerControl]="form.controls.customerId" [tripControl]="form.controls.tripId"
+          [orderControl]="form.controls.orderId" [customers]="related.customers()" [trips]="related.trips()"
+          [orders]="related.orders()" [customerRequired]="true" [serverErrors]="serverErrors()" [tick]="tick()" />
+        <div class="row g-3 mt-0">
+          <div class="col-md-4">
+            <label class="form-label required" for="v-date">Invoice Date</label>
+            <input id="v-date" type="date" class="form-control" formControlName="invoiceDate" (change)="onTermsChange()" />
+            <app-field-error [control]="form.controls.invoiceDate" label="Invoice date" [server]="serverErrors()['invoiceDate']" [tick]="tick()" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="v-terms">Payment Terms</label>
+            <select id="v-terms" class="form-select" formControlName="paymentTerms" (change)="onTermsChange()">
+              <option value="">Select Terms</option>
+              @for (t of terms; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label required" for="v-due">Due Date</label>
+            <input id="v-due" type="date" class="form-control" formControlName="dueDate" [class.is-invalid]="dueDateInvalid()" />
+            @if (dueDateInvalid()) {
+              <div class="invalid-feedback d-block">The due date must be after the invoice date.</div>
+            }
+            <app-field-error [control]="form.controls.dueDate" label="Due date" [server]="serverErrors()['dueDateAfterInvoiceDate'] || serverErrors()['dueDate']" [tick]="tick()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold"><i class="bi bi-list-ul me-1"></i>Line Items</span>
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="addLine()"><i class="bi bi-plus-lg me-1"></i>Add Item</button>
+      </div>
+      @if (serverErrors()['lineItems']; as e) {
+        <div class="alert alert-danger rounded-0 mb-0 py-2 small">{{ e }}</div>
+      }
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="min-width: 260px">Description</th>
+              <th style="width: 120px">Qty</th>
+              <th style="width: 170px">Unit Price</th>
+              <th class="text-end" style="width: 170px">Line Total</th>
+              <th style="width: 50px"></th>
+            </tr>
+          </thead>
+          <tbody formArrayName="lineItems">
+            @for (line of lineItems.controls; track line; let i = $index) {
+              <tr [formGroupName]="i">
+                <td>
+                  <input class="form-control form-control-sm" formControlName="description" placeholder="Service or item description" [attr.aria-label]="'Description of item ' + (i + 1)" />
+                  <app-field-error [control]="line.controls.description" label="Description" [server]="lineError(i, 'description')" [tick]="tick()" />
+                </td>
+                <td>
+                  <input type="number" step="0.01" min="0" class="form-control form-control-sm" formControlName="quantity" [attr.aria-label]="'Quantity of item ' + (i + 1)" />
+                  <app-field-error [control]="line.controls.quantity" label="Quantity" [server]="lineError(i, 'quantity')" [tick]="tick()" />
+                </td>
+                <td>
+                  <input type="number" step="0.01" min="0" class="form-control form-control-sm" formControlName="unitPrice" [attr.aria-label]="'Unit price of item ' + (i + 1)" />
+                  <app-field-error [control]="line.controls.unitPrice" label="Unit price" [server]="lineError(i, 'unitPrice')" [tick]="tick()" />
+                </td>
+                <td class="text-end text-nowrap fw-semibold">{{ lineTotals()[i] | money: currency() }}</td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeLine(i)" [disabled]="lineItems.length <= 1" title="Remove item">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card mb-3">
+          <div class="card-header fw-semibold"><i class="bi bi-currency-exchange me-1"></i>Currency and Notes</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="v-currency">Currency</label>
+                <select id="v-currency" class="form-select" formControlName="currency">
+                  @for (c of currencies; track c.value) { <option [value]="c.value">{{ c.label }}</option> }
+                </select>
+              </div>
+              @if (currency() !== 'TZS') {
+                <div class="col-md-6">
+                  <label class="form-label" for="v-rate">Exchange Rate (to TZS)</label>
+                  <input id="v-rate" type="number" step="0.0001" min="0" class="form-control" formControlName="exchangeRate" />
+                  <app-field-error [control]="form.controls.exchangeRate" label="Exchange rate" [server]="serverErrors()['exchangeRate']" [tick]="tick()" />
+                </div>
+              }
+              <div class="col-12">
+                <label class="form-label" for="v-notes">Notes</label>
+                <textarea id="v-notes" rows="3" class="form-control" formControlName="notes" placeholder="Shown on the invoice"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card mb-3">
+          <div class="card-header fw-semibold"><i class="bi bi-calculator me-1"></i>Totals</div>
+          <div class="card-body">
+            <div class="d-flex justify-content-between mb-2"><span>Subtotal</span><span class="fw-semibold">{{ subtotal() | money: currency() }}</span></div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-5 col-form-label" for="v-tax">Tax</label>
+              <div class="col-7"><input id="v-tax" type="number" step="0.01" min="0" class="form-control form-control-sm text-end" formControlName="taxAmount" /></div>
+              <div class="col-12"><app-field-error [control]="form.controls.taxAmount" label="Tax" [server]="serverErrors()['taxAmount']" [tick]="tick()" /></div>
+            </div>
+            <div class="row g-2 align-items-center mb-2">
+              <label class="col-5 col-form-label" for="v-discount">Discount</label>
+              <div class="col-7"><input id="v-discount" type="number" step="0.01" min="0" class="form-control form-control-sm text-end" formControlName="discountAmount" /></div>
+              <div class="col-12"><app-field-error [control]="form.controls.discountAmount" label="Discount" [server]="serverErrors()['discountAmount']" [tick]="tick()" /></div>
+            </div>
+            <hr />
+            <div class="d-flex justify-content-between fs-5 fw-bold" [class.text-danger]="total() < 0"><span>Total</span><span>{{ total() | money: currency() }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mb-4">
+      <a [routerLink]="isEdit() ? ['/finance/invoices', id()] : '/finance/invoices'" class="btn btn-light border">Cancel</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+        <i class="bi bi-check-lg me-1"></i>{{ isEdit() ? 'Update Invoice' : 'Create Invoice' }}
+      </button>
+    </div>
+  </form>
+}

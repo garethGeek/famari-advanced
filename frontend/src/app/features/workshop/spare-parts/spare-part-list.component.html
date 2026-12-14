@@ -1,0 +1,169 @@
+<app-page-header title="Spare Parts Inventory" [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Spare Parts' }]">
+  <a routerLink="/workshop/spare-parts/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add New Part</a>
+</app-page-header>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Total Parts" icon="gear" color="primary" [value]="stats()?.totalParts ?? '…'" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="In Stock" icon="check-circle" color="success" [value]="stats()?.inStock ?? '…'" note="Above minimum stock" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Low Stock" icon="exclamation-triangle" color="warning" [value]="stats()?.lowStock ?? '…'" note="At or below minimum" />
+  </div>
+  <div class="col-6 col-lg-3">
+    <app-stat-card label="Out of Stock" icon="x-circle" color="danger" [value]="stats()?.outOfStock ?? '…'" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input #searchBox type="search" class="form-control" placeholder="Search parts..." (input)="list.search($any($event.target).value)" aria-label="Search parts" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select #categoryBox class="form-select" (change)="list.setFilter('category', $any($event.target).value)" aria-label="Filter by category">
+          <option value="">All Categories</option>
+          @for (c of categories; track c.value) {
+            <option [value]="c.value">{{ c.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select #stockBox class="form-select" (change)="list.setFilter('stockStatus', $any($event.target).value)" aria-label="Filter by stock level">
+          <option value="">All Stock Levels</option>
+          @for (s of stockLevels; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select #statusBox class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2 d-grid">
+        <button type="button" class="btn btn-secondary" (click)="clearFilters(searchBox, categoryBox, stockBox, statusBox)">Clear Filters</button>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No spare parts found." icon="gear">
+      <a routerLink="/workshop/spare-parts/new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add New Part</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('name')">Part Name</th>
+            <th class="sortable" (click)="list.sort('partNumber')">Part Number</th>
+            <th class="sortable" (click)="list.sort('category')">Category</th>
+            <th>Supplier</th>
+            <th class="sortable text-end" (click)="list.sort('unitCost')">Unit Cost</th>
+            <th class="sortable text-end" (click)="list.sort('stockQuantity')">Stock Quantity</th>
+            <th class="text-end">Min. Stock</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of list.items(); track p.id) {
+            <tr>
+              <td>
+                <span class="fw-semibold">{{ p.name }}</span>
+                @if (p.critical) {
+                  <span class="badge text-bg-danger ms-1" title="Critical part">Critical</span>
+                }
+                @if (p.description) {
+                  <br /><small class="text-muted">{{ p.description | slice: 0 : 50 }}{{ p.description.length > 50 ? '…' : '' }}</small>
+                }
+              </td>
+              <td>{{ p.partNumber }}</td>
+              <td><span class="badge text-bg-info">{{ categoryLabel(p.category) }}</span></td>
+              <td>{{ p.supplier || 'N/A' }}</td>
+              <td class="text-end text-nowrap">{{ p.unitCost | money }}</td>
+              <td class="text-end"><span class="badge" [class]="'text-bg-' + stockColor(p)">{{ p.stockQuantity }}</span></td>
+              <td class="text-end">{{ p.minimumStock }}</td>
+              <td>{{ p.location || 'N/A' }}</td>
+              <td>
+                <app-status-badge [status]="p.stockStatus" [color]="stockColor(p)" />
+                @if (p.status !== 'ACTIVE') {
+                  <app-status-badge class="ms-1" [status]="p.status" color="secondary" />
+                }
+              </td>
+              <td class="table-actions text-nowrap">
+                <button type="button" class="btn btn-sm btn-outline-info me-1" title="View" (click)="viewing.set(p)"><i class="bi bi-eye"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-success me-1" title="Update Stock" (click)="adjusting.set(p)"><i class="bi bi-plus-slash-minus"></i></button>
+                <a [routerLink]="['/workshop/spare-parts', p.id, 'edit']" class="btn btn-sm btn-outline-warning" title="Edit"><i class="bi bi-pencil"></i></a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-modal [open]="!!viewing()" [title]="(viewing()?.name ?? '') + ' Details'" size="lg" (closed)="viewing.set(null)">
+  @if (viewing(); as p) {
+    <div class="row">
+      <div class="col-md-6">
+        <dl class="row mb-0 detail-list">
+          <dt class="col-sm-5">Part Number</dt>
+          <dd class="col-sm-7">{{ p.partNumber }}</dd>
+          <dt class="col-sm-5">Category</dt>
+          <dd class="col-sm-7">{{ categoryLabel(p.category) }}</dd>
+          <dt class="col-sm-5">Supplier</dt>
+          <dd class="col-sm-7">{{ p.supplier || 'N/A' }}</dd>
+          <dt class="col-sm-5">Manufacturer</dt>
+          <dd class="col-sm-7">{{ p.brand || 'N/A' }}</dd>
+          <dt class="col-sm-5">Unit Cost</dt>
+          <dd class="col-sm-7">{{ p.unitCost | money }}</dd>
+          <dt class="col-sm-5">Warranty</dt>
+          <dd class="col-sm-7">{{ p.warrantyPeriod !== null ? p.warrantyPeriod + ' months' : 'N/A' }}</dd>
+        </dl>
+      </div>
+      <div class="col-md-6">
+        <dl class="row mb-0 detail-list">
+          <dt class="col-sm-5">Stock Quantity</dt>
+          <dd class="col-sm-7">{{ p.stockQuantity }} {{ p.unit || '' }}</dd>
+          <dt class="col-sm-5">Minimum Stock</dt>
+          <dd class="col-sm-7">{{ p.minimumStock }}</dd>
+          <dt class="col-sm-5">Location</dt>
+          <dd class="col-sm-7">{{ p.location || 'N/A' }}</dd>
+          <dt class="col-sm-5">Status</dt>
+          <dd class="col-sm-7"><app-status-badge [status]="p.status" /> @if (p.critical) {<span class="badge text-bg-danger ms-1">Critical</span>}</dd>
+          <dt class="col-sm-5">Last Updated</dt>
+          <dd class="col-sm-7">{{ p.updatedAt | date: 'mediumDate' }}</dd>
+        </dl>
+      </div>
+    </div>
+    @if (p.modelCompatibility) {
+      <p class="mt-3 mb-1"><strong>Compatible Vehicles:</strong> {{ p.modelCompatibility }}</p>
+    }
+    @if (p.description) {
+      <p class="mt-2 mb-0"><strong>Description:</strong> {{ p.description }}</p>
+    }
+  }
+  <ng-container footer>
+    @if (viewing(); as p) {
+      <a [routerLink]="['/workshop/spare-parts', p.id, 'edit']" class="btn btn-outline-warning"><i class="bi bi-pencil me-1"></i>Edit</a>
+    }
+    <button type="button" class="btn btn-secondary" (click)="viewing.set(null)">Close</button>
+  </ng-container>
+</app-modal>
+
+<app-stock-adjust-modal [part]="adjusting()" (closed)="adjusting.set(null)" (saved)="stockAdjusted()" />

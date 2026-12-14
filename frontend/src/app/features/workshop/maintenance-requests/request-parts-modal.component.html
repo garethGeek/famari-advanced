@@ -1,0 +1,62 @@
+<app-modal [open]="open()" title="Request Spare Parts" size="lg" (closed)="closed.emit()">
+  @if (loadingParts()) {
+    <app-loading />
+  } @else if (!parts().length) {
+    <p class="text-muted mb-0">No active spare parts are in stock. Add stock under Spare Parts first.</p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" id="request-parts-form" novalidate>
+      <div formArrayName="items">
+        @for (row of items.controls; track row; let i = $index) {
+          <div class="row g-2 align-items-start mb-2" [formGroupName]="i">
+            <div class="col-md-7">
+              <label class="form-label required" [for]="'rp-part-' + i">Spare Part</label>
+              <select [id]="'rp-part-' + i" class="form-select" formControlName="sparePartId">
+                <option [ngValue]="null">Select Part</option>
+                @for (p of parts(); track p.id) {
+                  <option [ngValue]="p.id">{{ p.name }} ({{ p.partNumber }}) - {{ p.unitCost | money }} · {{ p.stockQuantity }} in stock</option>
+                }
+              </select>
+              <app-field-error [control]="row.controls.sparePartId" label="Spare part" [server]="serverErrors()['items[' + i + '].sparePartId']" [tick]="tick()" />
+              @if (part(row.controls.sparePartId.value); as p) {
+                @if (requestedOf(p.id) > p.stockQuantity) {
+                  <small class="text-warning">Only {{ p.stockQuantity }} in stock: the shortfall will go to a purchase order on approval.</small>
+                }
+              }
+            </div>
+            <div class="col-8 col-md-3">
+              <label class="form-label required" [for]="'rp-qty-' + i">Quantity</label>
+              <input [id]="'rp-qty-' + i" type="number" min="1" class="form-control" formControlName="quantity" />
+              <app-field-error [control]="row.controls.quantity" label="Quantity" [server]="serverErrors()['items[' + i + '].quantity']" [tick]="tick()" />
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label d-block">&nbsp;</label>
+              @if (items.length > 1) {
+                <button type="button" class="btn btn-outline-danger w-100" (click)="removeLine(i)" title="Remove part"><i class="bi bi-trash"></i></button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <app-field-error [server]="serverErrors()['items']" />
+      <button type="button" class="btn btn-outline-secondary btn-sm" (click)="addLine()" [disabled]="items.length >= 50">
+        <i class="bi bi-plus-lg me-1"></i>Add Another Part
+      </button>
+
+      <div class="mt-3">
+        <label class="form-label" for="rp-justification">Justification</label>
+        <textarea id="rp-justification" rows="2" class="form-control" formControlName="justification" placeholder="Why are these parts needed?"></textarea>
+        <app-field-error [control]="form.controls.justification" label="Justification" [server]="serverErrors()['justification']" [tick]="tick()" />
+      </div>
+      <p class="mt-3 mb-0 text-end">Estimated cost: <strong>{{ estimate() | money }}</strong></p>
+    </form>
+  }
+  <ng-container footer>
+    <button type="button" class="btn btn-light" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="request-parts-form" class="btn btn-primary" [disabled]="saving() || loadingParts() || !parts().length">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      Request Parts
+    </button>
+  </ng-container>
+</app-modal>

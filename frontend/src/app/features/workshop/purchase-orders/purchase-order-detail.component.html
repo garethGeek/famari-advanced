@@ -1,0 +1,134 @@
+<app-page-header
+  [title]="order() ? 'Purchase Order ' + order()!.poNumber : 'Purchase Order'"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Purchase Orders', link: '/workshop/purchase-orders' }, { label: order()?.poNumber ?? '#' + id() }]"
+>
+  <a routerLink="/workshop/purchase-orders" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+</app-page-header>
+
+@if (order(); as po) {
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Purchase Order Details</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">PO Number</dt>
+            <dd class="col-sm-8">{{ po.poNumber }}</dd>
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8"><app-status-badge [status]="po.status" [color]="color(po.status)" /></dd>
+            <dt class="col-sm-4">Total Amount</dt>
+            <dd class="col-sm-8 fw-semibold">{{ po.totalAmount | money }}</dd>
+            <dt class="col-sm-4">Requested By</dt>
+            <dd class="col-sm-8">{{ po.createdByName }}</dd>
+            <dt class="col-sm-4">Created Date</dt>
+            <dd class="col-sm-8">{{ po.createdAt | date: 'MMM d, y HH:mm' }}</dd>
+            @if (po.supplierName) {
+              <dt class="col-sm-4">Supplier</dt>
+              <dd class="col-sm-8">{{ po.supplierName }}{{ po.supplierContact ? ' (' + po.supplierContact + ')' : '' }}</dd>
+            }
+            @if (po.approvedBy) {
+              <dt class="col-sm-4">Approved</dt>
+              <dd class="col-sm-8">{{ po.approvedBy }} · {{ po.approvedAt | date: 'MMM d, y HH:mm' }}</dd>
+            }
+            @if (po.orderedAt) {
+              <dt class="col-sm-4">Ordered</dt>
+              <dd class="col-sm-8">{{ po.orderedAt | date: 'MMM d, y HH:mm' }}</dd>
+            }
+            @if (po.receivedAt) {
+              <dt class="col-sm-4">Received</dt>
+              <dd class="col-sm-8">{{ po.receivedAt | date: 'MMM d, y HH:mm' }}</dd>
+            }
+            @if (po.notes) {
+              <dt class="col-sm-4">Notes</dt>
+              <dd class="col-sm-8" style="white-space: pre-line">{{ po.notes }}</dd>
+            }
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Related Maintenance Request</div>
+        <div class="card-body">
+          @if (po.maintenanceRequestId) {
+            <h3 class="h6">Request #{{ po.maintenanceRequestId }}{{ po.maintenanceRequestTitle ? ' - ' + po.maintenanceRequestTitle : '' }}</h3>
+            <p class="mb-1"><strong>Vehicle:</strong> {{ po.vehicleRegistrationNumber }} ({{ po.vehicleMake }} {{ po.vehicleModel }})</p>
+            @if (po.maintenanceRequestDescription) {
+              <p class="mb-2"><strong>Issue:</strong> {{ po.maintenanceRequestDescription }}</p>
+            }
+            <a [routerLink]="['/workshop/requests', po.maintenanceRequestId]" class="btn btn-sm btn-primary"><i class="bi bi-eye me-1"></i>View Request</a>
+          } @else {
+            <p class="text-muted mb-0">No related maintenance request</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header">Spare Parts</div>
+    @if (po.items?.length) {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Part Name</th>
+              <th>Part Number</th>
+              <th class="text-end">Quantity Requested</th>
+              <th class="text-end">Unit Price</th>
+              <th class="text-end">Total Price</th>
+              <th class="text-end">Current Stock</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of po.items; track item.id) {
+              <tr>
+                <td>{{ item.sparePartName || 'N/A' }}</td>
+                <td>{{ item.partNumber || 'N/A' }}</td>
+                <td class="text-end">{{ item.quantity }}</td>
+                <td class="text-end text-nowrap">{{ item.unitPrice | money }}</td>
+                <td class="text-end text-nowrap">{{ item.totalPrice | money }}</td>
+                <td class="text-end">{{ item.currentStock ?? 'N/A' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th colspan="4" class="text-end">Total Amount:</th>
+              <th class="text-end text-nowrap">{{ po.totalAmount | money }}</th>
+              <th></th>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    } @else {
+      <div class="card-body"><p class="text-muted mb-0">No spare parts on this purchase order.</p></div>
+    }
+  </div>
+
+  <div class="card">
+    <div class="card-header">Actions</div>
+    <div class="card-body d-flex flex-wrap gap-2">
+      <a routerLink="/workshop/purchase-orders" class="btn btn-secondary"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+      @if (po.canApprove) {
+        <button type="button" class="btn btn-success" [disabled]="busy()" (click)="act('approve')"><i class="bi bi-check-lg me-1"></i>Approve PO</button>
+      }
+      @if (po.canCancel) {
+        <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="act('cancel')"><i class="bi bi-x-lg me-1"></i>Cancel PO</button>
+      }
+      @if (po.canMarkOrdered) {
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="act('order')"><i class="bi bi-truck me-1"></i>Mark as Ordered</button>
+      }
+      @if (po.canReceive) {
+        <button type="button" class="btn btn-info" [disabled]="busy()" (click)="act('receive')"><i class="bi bi-check-circle me-1"></i>Mark as Received</button>
+      }
+      @if (busy()) {
+        <span class="spinner-border spinner-border-sm align-self-center"></span>
+      }
+    </div>
+  </div>
+} @else if (loadFailed()) {
+  <div class="alert alert-danger">The purchase order could not be loaded.</div>
+} @else {
+  <app-loading />
+}

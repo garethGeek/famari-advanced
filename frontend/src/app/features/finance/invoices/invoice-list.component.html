@@ -1,0 +1,103 @@
+<app-page-header title="Invoice Management" [breadcrumbs]="[{ label: 'Finance' }, { label: 'Invoices' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Create Invoice</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Invoiced" [value]="summary()?.totalInvoiced | money: 'TZS' : 0" icon="receipt" color="primary" [note]="(summary()?.totalInvoices ?? 0) + ' invoices'" /></div>
+  <div class="col"><app-stat-card label="Pending" [value]="summary()?.pendingAmount | money: 'TZS' : 0" icon="hourglass-split" color="warning" note="Pending and partial, amount due" /></div>
+  <div class="col"><app-stat-card label="Overdue" [value]="summary()?.overdueAmount | money: 'TZS' : 0" icon="exclamation-triangle" color="danger" note="Past due date" /></div>
+  <div class="col"><app-stat-card label="Paid" [value]="summary()?.paidAmount | money: 'TZS' : 0" icon="check-circle" color="success" /></div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <input type="search" class="form-control" placeholder="Search invoice number or customer"
+          (input)="list.search($any($event.target).value)" aria-label="Search invoices" />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('customerId', $any($event.target).value)" aria-label="Filter by customer">
+          <option value="">All customers</option>
+          @for (c of customers(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateFrom', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateTo', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No invoices found. Create your first invoice to get started." icon="receipt">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Create Invoice</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('invoiceNumber')">Invoice #</th>
+            <th>Customer</th>
+            <th class="sortable" (click)="list.sort('invoiceDate')">Date</th>
+            <th class="sortable" (click)="list.sort('dueDate')">Due Date</th>
+            <th class="sortable text-end" (click)="list.sort('totalAmount')">Amount</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (inv of list.items(); track inv.id) {
+            <tr [class.table-danger]="inv.overdue">
+              <td class="text-nowrap"><a [routerLink]="[inv.id]" class="fw-semibold">{{ inv.invoiceNumber }}</a></td>
+              <td>{{ inv.customerName ?? 'N/A' }}</td>
+              <td class="text-nowrap">{{ inv.invoiceDate | date: 'mediumDate' }}</td>
+              <td class="text-nowrap">
+                {{ inv.dueDate | date: 'mediumDate' }}
+                @if (inv.overdue) { <div><small class="text-danger">{{ inv.daysOverdue }} days overdue</small></div> }
+              </td>
+              <td class="text-end text-nowrap">
+                <span class="fw-semibold">{{ inv.totalAmount | money: inv.currency }}</span>
+                @if (inv.amountDue > 0 && inv.status !== 'CANCELLED') { <div><small class="text-muted">Due: {{ inv.amountDue | money: inv.currency }}</small></div> }
+              </td>
+              <td>
+                <app-status-badge [status]="inv.status" />
+                @if (inv.overdue && inv.status !== 'OVERDUE') { <app-status-badge status="OVERDUE" class="ms-1" /> }
+              </td>
+              <td class="table-actions text-nowrap">
+                <a [routerLink]="[inv.id]" class="btn btn-sm btn-outline-secondary" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[inv.id, 'edit']" class="btn btn-sm btn-outline-primary ms-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <a [routerLink]="[inv.id, 'print']" class="btn btn-sm btn-outline-info ms-1" title="Print"><i class="bi bi-printer"></i></a>
+                @if (canPay(inv)) {
+                  <button type="button" class="btn btn-sm btn-outline-success ms-1" (click)="openPayment(inv)" title="Record Payment"><i class="bi bi-cash-coin"></i></button>
+                }
+                <button type="button" class="btn btn-sm btn-outline-danger ms-1" (click)="remove(inv)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-modal [open]="!!paying()" [title]="'Record Payment — ' + (paying()?.invoiceNumber ?? '')" (closed)="paying.set(null)">
+  @if (paying(); as inv) {
+    <app-finance-payment-form [amountDue]="inv.amountDue" [currency]="inv.currency" [methods]="paymentMethods" [saving]="saving()"
+      [serverErrors]="paymentErrors()" [showCancel]="true" (submitted)="recordPayment($event)" (cancelled)="paying.set(null)" />
+  }
+</app-modal>

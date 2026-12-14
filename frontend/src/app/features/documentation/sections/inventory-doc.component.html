@@ -1,0 +1,57 @@
+<h2>Inventory Management</h2>
+<p class="lead">Track stores items and supplies, who supplies them and every movement of stock in and out.</p>
+
+<h3>Items</h3>
+<p><a routerLink="/inventory/items">Inventory → Items</a> lists all items with their code, name, quantity, unit price, category and status. The cards at the top show the number of items, how many are low or out of stock and the total stock value. Search by code, name, category or location and filter by category, status or stock level.</p>
+<div class="card mb-3">
+  <div class="card-header">Adding an item</div>
+  <div class="card-body">
+    <ol class="mb-0">
+      <li>Click <strong>Add Item</strong>.</li>
+      <li>Enter the <strong>item code</strong> (must be unique, e.g. BP-001) and the <strong>item name</strong>.</li>
+      <li>Add the category, supplier, unit price, unit of measure, location and description as needed.</li>
+      <li>Enter the <strong>quantity</strong> you have now. It is recorded as the item's opening stock.</li>
+      <li>Set the <strong>minimum stock level</strong> (and optionally a maximum), then save.</li>
+    </ol>
+  </div>
+</div>
+<p>Items can be <em>Active</em>, <em>Inactive</em> or <em>Discontinued</em>. Only active items appear in item lists of other screens, such as workshop requisitions and the movement form.</p>
+
+<h3>Stock Levels</h3>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Level</th><th>Rule</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="badge text-bg-danger">Out of stock</span></td><td>Quantity is zero</td></tr>
+      <tr><td><span class="badge text-bg-warning">Low stock</span></td><td>Quantity is at or below the minimum stock level: time to reorder</td></tr>
+      <tr><td><span class="badge text-bg-success">In stock</span></td><td>Above the minimum (and below the maximum, if one is set)</td></tr>
+      <tr><td><span class="badge text-bg-info">Overstock</span></td><td>At or above the maximum stock level</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>Stock Movements</h3>
+<p>Every change of quantity is a stock movement, listed in <a routerLink="/inventory/movements">Inventory → Stock Movements</a> with filters by item, type and date. To record one, click <strong>Add Movement</strong> (or <strong>Record movement</strong> on an item's page), choose the date, item and type, and enter the quantity:</p>
+<ul>
+  <li><span class="badge text-bg-success">Stock In</span> goods received: the quantity is added.</li>
+  <li><span class="badge text-bg-danger">Stock Out</span> goods issued or used: the quantity is taken away. It is refused if there is not enough stock.</li>
+  <li><span class="badge text-bg-info">Adjustment</span> a correction after a stock count: enter a positive or negative change (e.g. -3). You are asked to confirm, and the stock can never go below zero.</li>
+</ul>
+<p>The form shows the item's current stock and what it will be after the movement. After saving you are warned if the item is now at or below its minimum level. A reference (delivery note, purchase order, job card number) and a unit cost can be added.</p>
+<div class="alert alert-warning">
+  Movements cannot be edited or deleted. To correct a mistake, record an adjustment. Changing the quantity on the item's edit form also records an adjustment automatically.
+</div>
+
+<h3>Suppliers</h3>
+<p><a routerLink="/inventory/suppliers">Inventory → Suppliers</a> keeps supplier name, contact person, phone, email, address, tax number and status. A supplier's page lists the items it supplies. A supplier that still has items cannot be deleted, and one used in Accounting (bills, payments, assets) should not be; mark it <em>Inactive</em> instead.</p>
+
+<h3>Deleting Items</h3>
+<p>Deleting an item also deletes its movement history, and is refused while other records (such as requisition lines) still refer to it. To keep the history, set the item to <em>Inactive</em> instead.</p>
+
+<h3>Related</h3>
+<ul>
+  <li>Workshop spare parts and their purchase orders: <a routerLink="/documentation/workshop">Workshop &amp; Maintenance</a></li>
+  <li>Supplier bills and payments: <a routerLink="/documentation/finance">Finance &amp; Accounting</a></li>
+</ul>

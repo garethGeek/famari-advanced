@@ -1,0 +1,108 @@
+<app-page-header title="Fuel Records" [breadcrumbs]="[{ label: 'Fuel' }, { label: 'Fuel Records' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Fuel Record</a>
+</app-page-header>
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col">
+    <app-stat-card label="Total Fuel Cost" [value]="summary()?.totalCost | money: 'TZS' : 0" icon="cash-stack" color="primary" note="All time" />
+  </div>
+  <div class="col">
+    <app-stat-card label="Total Liters" [value]="((summary()?.totalLiters ?? 0) | number: '1.0-0') + ' L'" icon="droplet" color="info" note="All time" />
+  </div>
+  <div class="col">
+    <app-stat-card label="This Month" [value]="summary()?.monthlyTotal | money: 'TZS' : 0" icon="calendar-month" color="success"
+      [note]="summary() ? ((summary()!.monthStart | date: 'MMM y') ?? '') : ''" />
+  </div>
+  <div class="col">
+    <app-stat-card label="Average Price" [value]="summary()?.averagePricePerLiter | money: 'TZS' : 0" icon="speedometer" color="warning" note="Per liter" />
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search vehicle, driver or station"
+          (input)="list.search($any($event.target).value)" aria-label="Search fuel records" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [value]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-1">
+        <select class="form-select" (change)="list.setFilter('fuelType', $any($event.target).value)" aria-label="Filter by fuel type">
+          <option value="">Fuel</option>
+          @for (f of fuelTypes; track f.value) {
+            <option [value]="f.value">{{ f.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateFrom', $any($event.target).value)" aria-label="From date" title="From date" />
+      </div>
+      <div class="col-6 col-md-2">
+        <input type="date" class="form-control" (change)="list.setFilter('dateTo', $any($event.target).value)" aria-label="To date" title="To date" />
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No fuel records found. Start by adding your first fuel record." icon="fuel-pump">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Fuel Record</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('fuelDate')">Date</th>
+            <th>Vehicle</th>
+            <th>Driver</th>
+            <th class="sortable text-end" (click)="list.sort('liters')">Liters</th>
+            <th class="sortable text-end" (click)="list.sort('pricePerLiter')">Price/Liter</th>
+            <th class="sortable text-end" (click)="list.sort('totalCost')">Total Cost</th>
+            <th class="sortable text-end" (click)="list.sort('odometerReading')">Odometer</th>
+            <th class="sortable" (click)="list.sort('fuelStation')">Station</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of list.items(); track r.id) {
+            <tr>
+              <td class="text-nowrap">{{ r.fuelDate | date: 'mediumDate' }}</td>
+              <td>
+                @if (r.vehicleRegistrationNumber) {
+                  <div class="fw-semibold">{{ r.vehicleName }}</div>
+                  <small class="text-muted">{{ r.vehicleRegistrationNumber }}</small>
+                } @else {
+                  <span class="text-muted">Vehicle Not Found</span>
+                }
+              </td>
+              <td>{{ r.driverName ?? 'N/A' }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ r.liters | number: '1.0-0' }} L</td>
+              <td class="text-end text-nowrap">{{ r.pricePerLiter | money: 'TZS' : 0 }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ r.totalCost | money: 'TZS' : 0 }}</td>
+              <td class="text-end text-nowrap">{{ r.odometerReading !== null ? (r.odometerReading | number: '1.0-0') + ' km' : 'N/A' }}</td>
+              <td>
+                {{ r.fuelStation ?? 'N/A' }}
+                <div><small class="text-muted">{{ r.fuelType | humanize }}</small></div>
+              </td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(r)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

@@ -1,0 +1,107 @@
+<app-page-header title="Add New Fuel Record" [breadcrumbs]="[{ label: 'Fuel' }, { label: 'Fuel Records', link: '/fuel/records' }, { label: 'Add' }]">
+  <a routerLink="/fuel/records" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Fuel Records</a>
+</app-page-header>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label required" for="f-vehicle"><i class="bi bi-truck me-1"></i>Vehicle</label>
+          <select id="f-vehicle" class="form-select" formControlName="vehicleId">
+            <option [ngValue]="null">Select Vehicle</option>
+            @for (v of vehicles(); track v.id) {
+              <option [ngValue]="v.id">{{ v.name }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="f-driver"><i class="bi bi-person me-1"></i>Driver</label>
+          <select id="f-driver" class="form-select" formControlName="driverId">
+            <option [ngValue]="null">Select Driver (Optional)</option>
+            @for (d of drivers(); track d.id) {
+              <option [ngValue]="d.id">{{ d.name }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.driverId" label="Driver" [server]="serverErrors()['driverId']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="f-type"><i class="bi bi-droplet me-1"></i>Fuel Type</label>
+          <select id="f-type" class="form-select" formControlName="fuelType" (change)="onFuelTypeChange()">
+            <option value="">Select Fuel Type</option>
+            @for (t of fuelTypes; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.fuelType" label="Fuel type" [server]="serverErrors()['fuelType']" [tick]="tick()" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label required" for="f-liters"><i class="bi bi-cup-straw me-1"></i>Quantity (L)</label>
+          <input id="f-liters" type="number" step="1" min="1" class="form-control" formControlName="liters" placeholder="0" />
+          <app-field-error [control]="form.controls.liters" label="Quantity (whole liters)" [server]="serverErrors()['liters']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="f-price"><i class="bi bi-cash me-1"></i>Price/L (TZS)</label>
+          <input id="f-price" type="number" step="1" min="1" class="form-control" formControlName="pricePerLiter" placeholder="0" />
+          <app-field-error [control]="form.controls.pricePerLiter" label="Price per liter (whole TZS)" [server]="serverErrors()['pricePerLiter']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="f-total"><i class="bi bi-calculator me-1"></i>Total (TZS)</label>
+          <div class="input-group">
+            <input id="f-total" class="form-control fw-semibold text-success bg-body-tertiary" [value]="total() | number: '1.0-0'" readonly tabindex="-1" />
+            <span class="input-group-text">
+              @if (total() > 0) {
+                <i class="bi bi-check-circle-fill text-success" title="Calculated"></i>
+              } @else if (partial()) {
+                <i class="bi bi-exclamation-triangle-fill text-warning" title="Enter quantity and price"></i>
+              } @else {
+                <i class="bi bi-dash text-muted"></i>
+              }
+            </span>
+          </div>
+          <div class="form-text">Auto-calculated from quantity × price (no decimals){{ total() > 0 ? ': ' + (total() | money: 'TZS' : 0) : '' }}</div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label required" for="f-date"><i class="bi bi-calendar me-1"></i>Date</label>
+          <input id="f-date" type="date" class="form-control" formControlName="fuelDate" />
+          <app-field-error [control]="form.controls.fuelDate" label="Date" [server]="serverErrors()['fuelDate']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="f-station"><i class="bi bi-geo-alt me-1"></i>Station</label>
+          <input id="f-station" class="form-control" formControlName="fuelStation" placeholder="Fuel station name" list="f-station-options" autocomplete="off" />
+          <datalist id="f-station-options">
+            @for (s of stations(); track s.id) {
+              <option [value]="s.name">{{ s.code }}</option>
+            }
+          </datalist>
+          <app-field-error [control]="form.controls.fuelStation" label="Station" [server]="serverErrors()['fuelStation']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="f-odo"><i class="bi bi-speedometer2 me-1"></i>Odometer (km)</label>
+          <input id="f-odo" type="number" step="1" min="0" class="form-control" formControlName="odometerReading" placeholder="Current km reading" />
+          <app-field-error [control]="form.controls.odometerReading" label="Odometer (whole km)" [server]="serverErrors()['odometerReading']" [tick]="tick()" />
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="f-notes"><i class="bi bi-sticky me-1"></i>Notes</label>
+          <textarea id="f-notes" rows="3" class="form-control" formControlName="notes" placeholder="Any additional notes about the fueling"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap justify-content-end gap-2">
+    <a routerLink="/fuel/records" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      } @else {
+        <i class="bi bi-save me-1"></i>
+      }
+      Save Fuel Record
+    </button>
+  </div>
+</form>

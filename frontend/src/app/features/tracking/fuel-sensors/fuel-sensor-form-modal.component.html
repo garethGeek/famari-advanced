@@ -1,0 +1,132 @@
+<app-modal [open]="open()" [title]="sensor() ? 'Edit fuel sensor' : 'Add fuel sensor'" size="lg" (closed)="closed.emit()">
+  <form [formGroup]="form" id="fuelSensorForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label required" for="fs-vehicle">Vehicle</label>
+        <select id="fs-vehicle" class="form-select" formControlName="vehicleId">
+          <option [ngValue]="null">Select vehicle</option>
+          @for (v of vehicles(); track v.id) {
+            <option [ngValue]="v.id">{{ v.name }}{{ v.code ? ' - ' + v.code : '' }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="fs-device">Tracking device</label>
+        <select id="fs-device" class="form-select" formControlName="trackingDeviceId">
+          <option [ngValue]="null">None</option>
+          @for (d of devices(); track d.id) {
+            <option [ngValue]="d.id">{{ d.name }}</option>
+          }
+        </select>
+        <div class="form-text">The tracker the sensor is wired to; GPS messages from it update the fuel level.</div>
+        <app-field-error [server]="serverErrors()['trackingDeviceId']" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label required" for="fs-id">Sensor ID</label>
+        <input id="fs-id" class="form-control" formControlName="sensorId" autocomplete="off" />
+        <app-field-error [control]="form.controls.sensorId" label="Sensor ID" [server]="serverErrors()['sensorId']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label required" for="fs-type">Sensor type</label>
+        <select id="fs-type" class="form-select" formControlName="sensorType">
+          <option value="">Select type</option>
+          @for (t of sensorTypes; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.sensorType" label="Sensor type" [server]="serverErrors()['sensorType']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="fs-input">Input number</label>
+        <input id="fs-input" type="number" min="1" max="255" class="form-control" formControlName="inputNumber" />
+        <div class="form-text">Analog input of the tracker (e.g. 1 for AIN1).</div>
+        <app-field-error [control]="form.controls.inputNumber" label="Input number" [server]="serverErrors()['inputNumber']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label required" for="fs-capacity">Tank capacity (L)</label>
+        <input id="fs-capacity" type="number" min="1" step="0.01" class="form-control" formControlName="tankCapacity" />
+        <app-field-error [control]="form.controls.tankCapacity" label="Tank capacity" [server]="serverErrors()['tankCapacity']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label required" for="fs-min">Min voltage (V)</label>
+        <input id="fs-min" type="number" min="0" step="0.001" class="form-control" formControlName="minVoltage" />
+        <div class="form-text">Reading when the tank is empty.</div>
+        <app-field-error [control]="form.controls.minVoltage" label="Min voltage" [server]="serverErrors()['minVoltage']" [tick]="tick()" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label required" for="fs-max">Max voltage (V)</label>
+        <input id="fs-max" type="number" min="0" step="0.001" class="form-control" formControlName="maxVoltage" />
+        <div class="form-text">Reading when the tank is full.</div>
+        <app-field-error [control]="form.controls.maxVoltage" label="Max voltage" [server]="serverErrors()['maxVoltage']" [tick]="tick()" />
+        @if (form.errors?.['voltageRange'] && (form.controls.maxVoltage.touched || tick() > 0)) {
+          <div class="invalid-feedback d-block">Max voltage must be greater than min voltage.</div>
+        }
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="fs-status">Status</label>
+        <select id="fs-status" class="form-select" formControlName="status">
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label" for="fs-notes">Notes</label>
+        <textarea id="fs-notes" class="form-control" rows="2" formControlName="notes"></textarea>
+        <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+      </div>
+
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="form-label mb-0">Calibration table <small class="text-muted fw-normal">(optional, overrides the linear min/max scale)</small></span>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="addPoint()" [disabled]="calibration.length >= maxPoints">
+            <i class="bi bi-plus-lg me-1"></i>Add point
+          </button>
+        </div>
+        @if (calibration.length) {
+          <div class="table-responsive">
+            <table class="table table-sm mb-0" formArrayName="calibrationTable">
+              <thead>
+                <tr>
+                  <th>Voltage (V)</th>
+                  <th>Fuel level (%)</th>
+                  <th class="table-actions"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of calibration.controls; track row; let i = $index) {
+                  <tr [formGroupName]="i">
+                    <td>
+                      <input type="number" step="0.001" min="0" class="form-control form-control-sm" formControlName="voltage" [attr.aria-label]="'Voltage of point ' + (i + 1)"
+                        [class.is-invalid]="row.get('voltage')?.invalid && (row.get('voltage')?.touched || tick() > 0)" />
+                    </td>
+                    <td>
+                      <input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm" formControlName="fuelLevel" [attr.aria-label]="'Fuel level of point ' + (i + 1)"
+                        [class.is-invalid]="row.get('fuelLevel')?.invalid && (row.get('fuelLevel')?.touched || tick() > 0)" />
+                    </td>
+                    <td class="table-actions">
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="removePoint(i)" title="Remove point"><i class="bi bi-x-lg"></i></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="small text-muted mb-0">No calibration points. The level is computed linearly between min and max voltage.</p>
+        }
+        <app-field-error [server]="serverErrors()['calibrationTable']" />
+      </div>
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn btn-light" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="fuelSensorForm" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      {{ sensor() ? 'Update sensor' : 'Add sensor' }}
+    </button>
+  </ng-container>
+</app-modal>

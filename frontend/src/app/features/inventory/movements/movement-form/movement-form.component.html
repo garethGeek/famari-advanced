@@ -1,0 +1,101 @@
+<app-page-header title="Record Stock Movement" [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Stock Movements', link: '/inventory/movements' }, { label: 'Create' }]" />
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">Stock Movement Information</div>
+      <div class="card-body">
+        <form [formGroup]="form" id="movementForm" (ngSubmit)="save()" novalidate>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label required" for="m-date">Date</label>
+              <input id="m-date" type="date" class="form-control" formControlName="movementDate" [max]="today" />
+              <app-field-error [control]="form.controls.movementDate" label="Date" [server]="serverErrors()['movementDate']" [tick]="tick()" />
+            </div>
+            <div class="col-md-8">
+              <label class="form-label required" for="m-item">Item</label>
+              <select id="m-item" class="form-select" formControlName="inventoryItemId">
+                <option [ngValue]="null">-- Select Item --</option>
+                @for (i of items(); track i.id) {
+                  <option [ngValue]="i.id">{{ i.name }}{{ i.code ? ' (' + i.code + ')' : '' }}</option>
+                }
+              </select>
+              <app-field-error [control]="form.controls.inventoryItemId" label="Item" [server]="serverErrors()['inventoryItemId']" [tick]="tick()" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label required" for="m-type">Movement Type</label>
+              <select id="m-type" class="form-select" formControlName="type">
+                <option [ngValue]="null">-- Select Movement Type --</option>
+                @for (t of types; track t.value) {
+                  <option [ngValue]="t.value">{{ t.label }}</option>
+                }
+              </select>
+              <app-field-error [control]="form.controls.type" label="Movement type" [server]="serverErrors()['type']" [tick]="tick()" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label required" for="m-qty">{{ form.controls.type.value === 'ADJUSTMENT' ? 'Change (+/-)' : 'Quantity' }}</label>
+              <input id="m-qty" type="number" class="form-control" formControlName="quantity" step="1" [min]="form.controls.type.value === 'ADJUSTMENT' ? null : 1" />
+              @if (form.controls.type.value === 'ADJUSTMENT') {
+                <div class="form-text">Positive to add, negative to remove (e.g. -3 after a stock count).</div>
+              }
+              <app-field-error [control]="form.controls.quantity" label="Quantity" [server]="serverErrors()['quantity']" [tick]="tick()" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="m-cost">Unit Cost (TZS)</label>
+              <input id="m-cost" type="number" class="form-control" formControlName="unitCost" step="0.01" min="0" />
+              <app-field-error [control]="form.controls.unitCost" label="Unit cost" [server]="serverErrors()['unitCost']" [tick]="tick()" />
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="m-ref">Reference</label>
+              <input id="m-ref" class="form-control" formControlName="reference" placeholder="e.g. delivery note, PO or job card number" />
+              <app-field-error [control]="form.controls.reference" label="Reference" [server]="serverErrors()['reference']" [tick]="tick()" />
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="m-notes">Notes</label>
+              <textarea id="m-notes" class="form-control" rows="3" formControlName="notes"></textarea>
+              <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="card-footer bg-white d-flex gap-2">
+        <button type="submit" form="movementForm" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          Record Movement
+        </button>
+        <a routerLink="/inventory/movements" class="btn btn-light">Cancel</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Current stock</div>
+      <div class="card-body">
+        @if (selectedItem(); as item) {
+          <div class="fw-semibold">{{ item.name }}</div>
+          <div class="small text-muted mb-2">{{ item.sku }}{{ item.location ? ' · ' + item.location : '' }}</div>
+          <div class="fs-3 fw-semibold">{{ item.quantityInStock }} <span class="fs-6 text-muted">{{ item.unitOfMeasure }}</span></div>
+          <div class="mb-3"><app-status-badge [status]="item.stockLevel" [color]="levelColor(item.stockLevel)" /></div>
+          <div class="small text-muted">Minimum level: {{ item.minimumStockLevel }}</div>
+          @if (stockAfter() !== null) {
+            <hr />
+            <div class="small text-muted">Stock after this movement</div>
+            <div class="fs-5 fw-semibold" [class.text-danger]="stockAfter()! < 0" [class.text-warning]="stockAfter()! >= 0 && stockAfter()! <= item.minimumStockLevel">
+              {{ stockAfter() }} {{ item.unitOfMeasure }}
+            </div>
+            @if (stockAfter()! < 0) {
+              <div class="alert alert-danger small mt-2 mb-0">Not enough stock. The movement will be refused.</div>
+            } @else if (stockAfter()! <= item.minimumStockLevel) {
+              <div class="alert alert-warning small mt-2 mb-0">The item will be at or below its minimum stock level.</div>
+            }
+          }
+        } @else {
+          <p class="text-muted small mb-0">Select an item to see its stock.</p>
+        }
+      </div>
+    </div>
+  </div>
+</div>

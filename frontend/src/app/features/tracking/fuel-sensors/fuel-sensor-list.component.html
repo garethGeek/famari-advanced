@@ -1,0 +1,117 @@
+<app-page-header title="Fuel Sensors" [breadcrumbs]="[{ label: 'GPS Tracking', link: '/tracking' }, { label: 'Fuel Sensors' }]">
+  <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>Add Fuel Sensor</button>
+</app-page-header>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Fuel Level Sensors</span>
+    <span class="badge text-bg-primary">{{ list.page()?.totalElements ?? 0 }} sensors</span>
+  </div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search sensor ID or vehicle" (input)="list.search($any($event.target).value)" aria-label="Search sensors" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('vehicleId', $any($event.target).value)" aria-label="Filter by vehicle">
+          <option value="">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [value]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select class="form-select" (change)="list.setFilter('sensorType', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">All types</option>
+          @for (t of sensorTypes; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state icon="fuel-pump" message="No fuel sensors found.">
+      <button type="button" class="btn btn-primary" (click)="openCreate()"><i class="bi bi-plus-lg me-1"></i>Add First Fuel Sensor</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('sensorId')">Sensor ID</th>
+            <th>Vehicle</th>
+            <th class="sortable" (click)="list.sort('sensorType')">Type</th>
+            <th class="sortable" (click)="list.sort('tankCapacity')">Tank Capacity</th>
+            <th>Current Level</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="sortable" (click)="list.sort('lastReading')">Last Reading</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list.items(); track s.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ s.sensorId }}</div>
+                @if (s.deviceId) {
+                  <small class="text-muted"><i class="bi bi-cpu"></i> {{ s.deviceId }}{{ s.inputNumber ? ' / AIN' + s.inputNumber : '' }}</small>
+                }
+              </td>
+              <td>
+                <div class="fw-semibold">{{ s.vehicleRegistrationNumber }}</div>
+                <small class="text-muted">{{ s.vehicleName }}</small>
+              </td>
+              <td><span class="badge text-bg-light border">{{ sensorTypeLabel(s.sensorType) }}</span></td>
+              <td>{{ s.tankCapacity | number: '1.0-2' }} L</td>
+              <td style="min-width: 140px">
+                @if (s.currentLevel !== null) {
+                  <div class="progress" style="height: 8px" role="progressbar" [attr.aria-valuenow]="s.currentLevel" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" [class]="'progress-bar bg-' + fuelLevelColor(s.currentLevel)" [style.width.%]="percentWidth(s.currentLevel)"></div>
+                  </div>
+                  <small>{{ s.currentLevel | number: '1.0-1' }}% ({{ s.currentLiters ?? 0 | number: '1.0-1' }} L)</small>
+                } @else {
+                  <span class="text-muted small">No reading</span>
+                }
+              </td>
+              <td>
+                <app-status-badge [status]="s.status" [color]="s.status === 'CALIBRATION_NEEDED' ? 'warning' : ''" />
+                @if (s.needsCalibration && s.status !== 'CALIBRATION_NEEDED') {
+                  <div class="small text-warning"><i class="bi bi-exclamation-triangle"></i> Needs calibration</div>
+                }
+              </td>
+              <td class="small">
+                @if (s.lastReading) {
+                  {{ s.lastReading | date: 'MMM d, y HH:mm' }}
+                  <div class="text-muted">{{ s.lastReading | timeAgo }}</div>
+                } @else {
+                  <span class="text-muted">Never</span>
+                }
+              </td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary me-1" (click)="openEdit(s)" title="Edit"><i class="bi bi-pencil"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(s)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-fuel-sensor-form-modal [open]="formOpen()" [sensor]="editing()" (closed)="formOpen.set(false)" (saved)="onSaved()" />

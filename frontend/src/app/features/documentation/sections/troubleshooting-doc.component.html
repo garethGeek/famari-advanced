@@ -1,0 +1,79 @@
+<h2>Troubleshooting</h2>
+<p class="lead">Common problems and how to solve them.</p>
+
+<h3>Signing In</h3>
+<div class="mb-3">
+  <div class="card mb-2">
+    <div class="card-body">
+      <h4>"Invalid credentials" or the account is locked</h4>
+      <ul class="mb-0">
+        <li>Check the email address and that Caps Lock is off.</li>
+        <li>After 5 wrong passwords the account is locked for 15 minutes. Wait, or ask an administrator to unlock it in <a routerLink="/admin/users">Admin → Users</a>.</li>
+        <li>Use <strong>Forgot password</strong> on the sign-in page to receive a reset link by email (valid 60 minutes).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card mb-2">
+    <div class="card-body">
+      <h4>"Email not verified"</h4>
+      <p class="mb-0">Open the verification link sent by email, or ask for a new one from the verification page. An administrator can also activate the account.</p>
+    </div>
+  </div>
+  <div class="card mb-2">
+    <div class="card-body">
+      <h4>Signed out unexpectedly</h4>
+      <p class="mb-0">A session is renewed automatically for up to 7 days. After that, or after a password change or an administrator action on the account, sign in again.</p>
+    </div>
+  </div>
+</div>
+
+<h3>Using the System</h3>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Problem</th><th>What to do</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>A menu item or button is missing</td><td>Your role does not have that permission. Ask an administrator.</td></tr>
+      <tr><td>"You do not have permission"</td><td>Same as above: the action needs a permission your role lacks.</td></tr>
+      <tr><td>A record cannot be deleted ("in use")</td><td>Other records depend on it. Mark it inactive instead, or remove the dependent records first.</td></tr>
+      <tr><td>"Already exists"</td><td>A code, number or email must be unique. Use another value or edit the existing record.</td></tr>
+      <tr><td>"Insufficient stock"</td><td>The movement would take the stock below zero. Check the current stock and record the goods received first.</td></tr>
+      <tr><td>The form will not save</td><td>Fields with errors are outlined in red with a message below; correct them and save again.</td></tr>
+      <tr><td>A list is empty</td><td>Clear the search box and filters.</td></tr>
+      <tr><td>The page looks wrong or old</td><td>Reload the page (Ctrl+F5) to load the latest version.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>SMS, Email and Devices</h3>
+<ul>
+  <li><strong>SMS not received:</strong> see <a routerLink="/documentation/sms">SMS Integration</a> (balance, switches, phone format, credentials).</li>
+  <li><strong>No emails:</strong> email sending must be enabled and configured on the server (see below).</li>
+  <li><strong>ZKTeco attendance missing:</strong> check that the device is active, the IP address and port (4370) are correct and the server can reach it, then synchronise again.</li>
+  <li><strong>Vehicle not moving on the map:</strong> check that the GPS device is active, has power and mobile signal, and is linked to the right vehicle.</li>
+</ul>
+
+<h3>For Administrators: Server Configuration</h3>
+<p>The server reads its settings from environment variables:</p>
+<div class="table-responsive">
+  <table class="table table-sm table-bordered small">
+    <thead>
+      <tr><th>Variables</th><th>Purpose</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>DB_URL</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code></td><td>PostgreSQL connection</td></tr>
+      <tr><td><code>JWT_SECRET</code>, <code>JWT_ACCESS_MINUTES</code>, <code>JWT_REFRESH_DAYS</code></td><td>Sign-in tokens (default 480 minutes and 7 days)</td></tr>
+      <tr><td><code>MAIL_ENABLED</code>, <code>MAIL_HOST</code>, <code>MAIL_PORT</code>, <code>MAIL_USERNAME</code>, <code>MAIL_PASSWORD</code>, <code>MAIL_FROM</code></td><td>Outgoing email (welcome, verification, password reset)</td></tr>
+      <tr><td><code>OVAL_SMS_BASE_URL</code>, <code>OVAL_SMS_USERNAME</code>, <code>OVAL_SMS_PASSWORD</code>, <code>OVAL_SMS_TOKEN</code>, <code>OVAL_SMS_SENDER_ID</code></td><td>Default SMS gateway settings (can be changed in Settings → SMS)</td></tr>
+      <tr><td><code>FRONTEND_URL</code>, <code>CORS_ALLOWED_ORIGINS</code></td><td>Address of the web application (used in email links and allowed browser origins)</td></tr>
+      <tr><td><code>ADMIN_NAME</code>, <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code></td><td>First administrator created on an empty database</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="alert alert-info">
+  <ul class="mb-0">
+    <li>If the server does not start, check the database connection first, then the server log.</li>
+    <li>Every important action is recorded in <a routerLink="/admin/audit-logs">Admin → Audit Logs</a>, which helps to find out who changed what.</li>
+  </ul>
+</div>

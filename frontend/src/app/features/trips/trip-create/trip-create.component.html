@@ -1,0 +1,122 @@
+<app-page-header title="Create New Trip" [breadcrumbs]="[{ label: 'Trips', link: '/trips' }, { label: 'Create' }]">
+  <a routerLink="/trips" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Trips</a>
+</app-page-header>
+
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="card mb-3">
+    <div class="card-header">Assignment</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label required" for="t-vehicle"><i class="bi bi-truck me-1"></i>Vehicle</label>
+          <select id="t-vehicle" class="form-select" formControlName="vehicleId">
+            <option [ngValue]="null">{{ vehicles() === null ? 'Loading…' : 'Select vehicle' }}</option>
+            @for (v of vehicles() ?? []; track v.id) {
+              <option [ngValue]="v.id">{{ label(v) }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+          @if (vehicles()?.length === 0) {
+            <div class="form-text"><i class="bi bi-info-circle me-1"></i>No available vehicles found. <a routerLink="/fleet/vehicles">Add a vehicle</a> first.</div>
+          }
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="t-driver"><i class="bi bi-person me-1"></i>Driver</label>
+          <select id="t-driver" class="form-select" formControlName="driverId">
+            <option [ngValue]="null">{{ drivers() === null ? 'Loading…' : 'Select driver' }}</option>
+            @for (d of drivers() ?? []; track d.id) {
+              <option [ngValue]="d.id">{{ label(d) }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.driverId" label="Driver" [server]="serverErrors()['driverId']" [tick]="tick()" />
+          @if (drivers()?.length === 0) {
+            <div class="form-text"><i class="bi bi-info-circle me-1"></i>No active drivers found. <a routerLink="/fleet/drivers">Add a driver</a> first.</div>
+          }
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="t-customer"><i class="bi bi-people me-1"></i>Customer</label>
+          <select id="t-customer" class="form-select" formControlName="customerId">
+            <option [ngValue]="null">{{ customers() === null ? 'Loading…' : 'Select customer' }}</option>
+            @for (c of customers() ?? []; track c.id) {
+              <option [ngValue]="c.id">{{ c.name }}{{ c.code ? ' (' + c.code + ')' : '' }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.customerId" label="Customer" [server]="serverErrors()['customerId']" [tick]="tick()" />
+          @if (customers()?.length === 0) {
+            <div class="form-text"><i class="bi bi-info-circle me-1"></i>No customers found. <a routerLink="/customers">Add a customer</a> first.</div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header">Trip Details</div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label required" for="t-origin"><i class="bi bi-geo-alt me-1"></i>Origin</label>
+          <input id="t-origin" class="form-control" formControlName="origin" placeholder="Starting location" />
+          <app-field-error [control]="form.controls.origin" label="Origin" [server]="serverErrors()['origin']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="t-destination"><i class="bi bi-flag me-1"></i>Destination</label>
+          <input id="t-destination" class="form-control" formControlName="destination" placeholder="Destination location" />
+          <app-field-error [control]="form.controls.destination" label="Destination" [server]="serverErrors()['destination']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="t-purpose"><i class="bi bi-pencil me-1"></i>Trip Purpose</label>
+          <input id="t-purpose" class="form-control" formControlName="purpose" placeholder="Describe the purpose of this trip" />
+          <app-field-error [control]="form.controls.purpose" label="Purpose" [server]="serverErrors()['purpose']" [tick]="tick()" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label required" for="t-start-date"><i class="bi bi-calendar me-1"></i>Start Date</label>
+          <input id="t-start-date" type="date" class="form-control" formControlName="startDate" />
+          <app-field-error [control]="form.controls.startDate" label="Start date" [server]="serverErrors()['startDate']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label required" for="t-start-time"><i class="bi bi-clock me-1"></i>Start Time</label>
+          <input id="t-start-time" type="time" class="form-control" formControlName="startTime" />
+          <app-field-error [control]="form.controls.startTime" label="Start time" [server]="serverErrors()['startTime']" [tick]="tick()" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="t-distance"><i class="bi bi-signpost me-1"></i>Distance (km)</label>
+          <input id="t-distance" type="number" step="0.1" min="0" class="form-control" formControlName="distance" placeholder="0.0" />
+          <app-field-error [control]="form.controls.distance" label="Distance" [server]="serverErrors()['distance']" [tick]="tick()" />
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label" for="t-end-date"><i class="bi bi-calendar-check me-1"></i>End Date</label>
+          <input id="t-end-date" type="date" class="form-control" formControlName="endDate" [class.is-invalid]="form.hasError('endBeforeStart') && form.controls.endDate.touched" />
+          @if (form.hasError('endBeforeStart') && (form.controls.endDate.touched || tick() > 0)) {
+            <div class="invalid-feedback d-block">End date must be after or equal to start date.</div>
+          }
+          <app-field-error [server]="serverErrors()['endDate']" />
+          <div class="form-text">Leave empty if not yet determined.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="t-end-time"><i class="bi bi-clock-history me-1"></i>End Time</label>
+          <input id="t-end-time" type="time" class="form-control" formControlName="endTime" />
+          <div class="form-text">Used with the end date; defaults to 23:59.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="t-cost"><i class="bi bi-cash me-1"></i>Cost (TZS)</label>
+          <input id="t-cost" type="number" step="0.01" min="0" class="form-control" formControlName="totalCost" placeholder="0.00" />
+          <app-field-error [control]="form.controls.totalCost" label="Cost" [server]="serverErrors()['totalCost']" [tick]="tick()" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-center gap-2 mb-4">
+    <a routerLink="/trips" class="btn btn-light border"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>Creating Trip…
+      } @else {
+        <i class="bi bi-save me-1"></i>Create Trip
+      }
+    </button>
+  </div>
+</form>

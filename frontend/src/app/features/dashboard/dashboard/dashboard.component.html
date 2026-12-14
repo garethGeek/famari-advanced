@@ -1,0 +1,189 @@
+<app-page-header title="Dashboard" [subtitle]="subtitle()">
+  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="refresh()" [disabled]="busy()">
+    @if (busy()) {
+      <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+    } @else {
+      <i class="bi bi-arrow-clockwise me-1"></i>
+    }
+    Refresh
+  </button>
+</app-page-header>
+
+@let s = data();
+
+<!-- Welcome message when nothing has been entered yet -->
+@if (s && !s.hasData && !welcomeDismissed()) {
+  <div class="alert alert-info alert-dismissible d-flex gap-2" role="alert">
+    <i class="bi bi-info-circle"></i>
+    <div>
+      <strong>Welcome to FAMARI!</strong>
+      Your dashboard is ready but no data has been entered yet. Start by adding
+      <a routerLink="/fleet/vehicles/new" class="alert-link">vehicles</a>,
+      <a routerLink="/fleet/drivers/new" class="alert-link">drivers</a>, and
+      <a routerLink="/customers" class="alert-link">customers</a> to see real-time data here.
+    </div>
+    <button type="button" class="btn-close" aria-label="Close" (click)="welcomeDismissed.set(true)"></button>
+  </div>
+}
+
+<!-- KPI row -->
+<section class="mb-3" aria-label="Key figures">
+  @if (s) {
+    <app-kpi-cards [summary]="s" />
+  } @else if (summary.error()) {
+    <div class="card">
+      <app-widget-error message="Could not load the dashboard figures." (retry)="summary.reload()" />
+    </div>
+  } @else {
+    <div class="row g-3">
+      @for (i of skeletons; track i) {
+        <div class="col-sm-6 col-xl-3">
+          <div class="card h-100" aria-hidden="true">
+            <div class="card-body placeholder-glow">
+              <span class="placeholder col-6 mb-2"></span>
+              <span class="placeholder placeholder-lg col-4 d-block mb-2"></span>
+              <span class="placeholder col-8"></span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Module summary row -->
+@if (!summary.error()) {
+  <section class="mb-3" aria-label="Module summary">
+    @if (s) {
+      <app-module-summary-cards [summary]="s" />
+    } @else {
+      <div class="card"><app-loading text="Loading summaries…" /></div>
+    }
+  </section>
+
+  <!-- Business insights -->
+  <section class="mb-3">
+    @if (s) {
+      <app-business-insights [summary]="s" />
+    } @else {
+      <div class="card"><app-loading text="Loading business insights…" /></div>
+    }
+  </section>
+}
+
+<div class="row g-3 mb-3">
+  <!-- Fleet activity + recent activities -->
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-truck me-1"></i>Fleet Activity</span>
+        <a routerLink="/fleet/vehicles" class="btn btn-sm btn-link p-0">All vehicles</a>
+      </div>
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-lg-7">
+            @if (vehicleActivities.error()) {
+              <app-widget-error message="Could not load fleet activity." (retry)="vehicleActivities.reload()" />
+            } @else if (vehicleActivities.hasValue()) {
+              <app-fleet-activity-table [rows]="vehicleActivities.value()" />
+            } @else {
+              <app-loading text="Loading fleet activity…" />
+            }
+          </div>
+          <div class="col-lg-5">
+            <h6 class="mb-2">Recent Activities</h6>
+            @if (recentActivities.error()) {
+              <app-widget-error message="Could not load recent activities." (retry)="recentActivities.reload()" />
+            } @else if (recentActivities.hasValue()) {
+              <app-recent-activities [items]="recentActivities.value()" />
+            } @else {
+              <app-loading text="Loading activities…" />
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- System status -->
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-activity me-1"></i>System Status</div>
+      <div class="card-body">
+        @if (s) {
+          <app-system-status [summary]="s" />
+        } @else if (summary.error()) {
+          <app-widget-error (retry)="summary.reload()" />
+        } @else {
+          <app-loading />
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fleet status and revenue sources -->
+@if (!summary.error()) {
+  <div class="row g-3 mb-3">
+    <div class="col-lg-5">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-car-front me-1"></i>Vehicles by Status</div>
+        <div class="card-body">
+          @if (s) {
+            <app-fleet-status-bar [counts]="s.fleet.vehiclesByStatus" />
+          } @else {
+            <app-loading />
+          }
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-graph-up-arrow me-1"></i>Revenue by Source (this month)</div>
+        <div class="card-body">
+          @if (s) {
+            @defer (on viewport) {
+              <app-revenue-sources [finance]="s.finance" />
+            } @placeholder {
+              <div style="min-height: 200px"></div>
+            }
+          } @else {
+            <app-loading />
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPS tracking -->
+  <section class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-geo-alt me-1"></i>GPS Tracking &amp; Fleet Management</span>
+      <a routerLink="/tracking" class="btn btn-sm btn-primary"><i class="bi bi-speedometer2 me-1"></i>Full Dashboard</a>
+    </div>
+    <div class="card-body">
+      @if (s) {
+        <app-gps-tracking-panel [summary]="s" />
+      } @else {
+        <app-loading text="Loading tracking figures…" />
+      }
+    </div>
+  </section>
+}
+
+<!-- Upcoming maintenance -->
+<section class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-calendar-check me-1"></i>Upcoming Maintenance (Next 30 Days)</span>
+    <a routerLink="/workshop/schedules" class="btn btn-sm btn-primary"><i class="bi bi-arrow-right me-1"></i>View All</a>
+  </div>
+  <div class="card-body">
+    @if (upcomingMaintenance.error()) {
+      <app-widget-error message="Could not load upcoming maintenance." (retry)="upcomingMaintenance.reload()" />
+    } @else if (upcomingMaintenance.hasValue()) {
+      <app-upcoming-maintenance-table [rows]="upcomingMaintenance.value()" />
+    } @else {
+      <app-loading text="Loading upcoming maintenance…" />
+    }
+  </div>
+</section>

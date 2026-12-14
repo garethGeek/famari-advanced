@@ -1,0 +1,164 @@
+<app-page-header title="Trip Details" [breadcrumbs]="[{ label: 'GPS Tracking', link: '/tracking' }, { label: 'Trips', link: '/tracking/trips' }, { label: 'Trip #' + id() }]">
+  <a routerLink="/tracking/trips" class="btn btn-light border d-print-none"><i class="bi bi-arrow-left me-1"></i>Back to Trips</a>
+  @if (detail()) {
+    <button type="button" class="btn btn-outline-secondary d-print-none" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button>
+    <button type="button" class="btn btn-outline-danger d-print-none" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+  }
+</app-page-header>
+
+@if (loading()) {
+  <app-loading />
+} @else if (!detail()) {
+  <app-empty-state icon="exclamation-circle" message="Trip not found." />
+} @else {
+  @let d = detail()!;
+  @let t = d.trip;
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Trip Overview</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-5">Vehicle</dt>
+            <dd class="col-sm-7">{{ t.vehicleRegistrationNumber }} <span class="text-muted">{{ t.vehicleName }}</span></dd>
+            <dt class="col-sm-5">Driver</dt>
+            <dd class="col-sm-7">{{ t.driverName || 'No driver assigned' }}</dd>
+            <dt class="col-sm-5">Tracking device</dt>
+            <dd class="col-sm-7">{{ t.deviceId || 'None' }}</dd>
+            <dt class="col-sm-5">Start time</dt>
+            <dd class="col-sm-7">{{ t.startTime | date: 'MMM d, y HH:mm' }}</dd>
+            <dt class="col-sm-5">End time</dt>
+            <dd class="col-sm-7">{{ t.endTime ? (t.endTime | date: 'MMM d, y HH:mm') : 'Ongoing' }}</dd>
+            <dt class="col-sm-5">Duration</dt>
+            <dd class="col-sm-7">{{ formatDuration(t.durationMinutes) }}{{ t.inProgress ? ' (so far)' : '' }}</dd>
+            <dt class="col-sm-5">Status</dt>
+            <dd class="col-sm-7"><app-status-badge [status]="t.status" /></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">Trip Statistics</div>
+        <div class="card-body">
+          <div class="row g-3 text-center">
+            <div class="col-6 col-md-4">
+              <div class="fs-4 fw-bold text-primary">{{ t.distanceKm | number: '1.0-2' }}</div>
+              <small class="text-muted">km travelled</small>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="fs-4 fw-bold text-warning">{{ t.fuelConsumed !== null ? (t.fuelConsumed | number: '1.0-2') : '-' }}</div>
+              <small class="text-muted">litres used</small>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="fs-4 fw-bold" [class]="t.fuelEfficiency ? 'fs-4 fw-bold ' + efficiencyClass(t.fuelEfficiency) : 'fs-4 fw-bold text-muted'">{{ t.fuelEfficiency ? (t.fuelEfficiency | number: '1.0-2') : '-' }}</div>
+              <small class="text-muted">km/L</small>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="fs-5 fw-semibold">{{ t.maxSpeed !== null ? (t.maxSpeed | number: '1.0-0') : '-' }}</div>
+              <small class="text-muted">max km/h</small>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="fs-5 fw-semibold">{{ t.avgSpeed !== null ? (t.avgSpeed | number: '1.0-1') : '-' }}</div>
+              <small class="text-muted">avg km/h</small>
+            </div>
+            <div class="col-6 col-md-4">
+              <div class="fs-5 fw-semibold">{{ d.totalGpsPoints }}</div>
+              <small class="text-muted">GPS points</small>
+            </div>
+          </div>
+          @if (t.notes) {
+            <hr />
+            <div class="small"><strong>Notes:</strong> {{ t.notes }}</div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="card h-100 border-success">
+        <div class="card-header"><i class="bi bi-geo-alt text-success me-1"></i>Start Location</div>
+        <div class="card-body small">
+          <div>{{ t.startAddress || 'Address not available' }}</div>
+          @if (t.startLatitude !== null && t.startLongitude !== null) {
+            <a class="d-print-none" [href]="osmLink(t.startLatitude, t.startLongitude)" target="_blank" rel="noopener noreferrer">{{ t.startLatitude }}, {{ t.startLongitude }}</a>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100 border-danger">
+        <div class="card-header"><i class="bi bi-flag text-danger me-1"></i>End Location</div>
+        <div class="card-body small">
+          <div>{{ t.endAddress || (t.inProgress ? 'Trip in progress' : 'Address not available') }}</div>
+          @if (t.endLatitude !== null && t.endLongitude !== null) {
+            <a class="d-print-none" [href]="osmLink(t.endLatitude, t.endLongitude)" target="_blank" rel="noopener noreferrer">{{ t.endLatitude }}, {{ t.endLongitude }}</a>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span>Trip Route</span>
+      @if (d.routeTruncated) {
+        <small class="text-warning fw-normal">Route shortened: showing {{ d.route.length }} of {{ d.totalGpsPoints }} points</small>
+      }
+    </div>
+    <div class="card-body p-2">
+      @if (markers().length || polylines().length) {
+        <app-map [markers]="markers()" [polylines]="polylines()" height="450px" />
+        @if (d.gpsStats.validPoints > 1) {
+          <div class="small text-muted mt-2 px-1">
+            GPS track: {{ d.gpsStats.distanceKm | number: '1.0-2' }} km, max {{ d.gpsStats.maxSpeed | number: '1.0-0' }} km/h,
+            average {{ d.gpsStats.avgSpeed | number: '1.0-1' }} km/h, {{ d.gpsStats.validPoints }} valid points
+          </div>
+        }
+      } @else {
+        <app-empty-state icon="map" message="No GPS data available for this trip." />
+      }
+    </div>
+  </div>
+
+  @if (tablePoints().length) {
+    <div class="card">
+      <div class="card-header">GPS Data Points</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Latitude</th>
+              <th>Longitude</th>
+              <th>Speed</th>
+              <th>Heading</th>
+              <th>Satellites</th>
+              <th>Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of tablePoints(); track p.id) {
+              <tr>
+                <td>{{ p.gpsTime | date: 'HH:mm:ss' }}</td>
+                <td>{{ p.latitude | number: '1.6-6' }}</td>
+                <td>{{ p.longitude | number: '1.6-6' }}</td>
+                <td>{{ p.speed ?? 0 }} km/h</td>
+                <td>{{ p.heading !== null ? p.heading + '°' : '-' }}</td>
+                <td>{{ p.satellites ?? '-' }}</td>
+                <td>
+                  <span class="badge" [class]="p.validFix ? 'badge text-bg-success' : 'badge text-bg-secondary'">{{ p.validFix ? 'Valid' : 'Invalid' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (d.totalGpsPoints > pointsInTable) {
+        <div class="card-footer bg-white small text-muted">Showing first {{ pointsInTable }} of {{ d.totalGpsPoints }} GPS points</div>
+      }
+    </div>
+  }
+}

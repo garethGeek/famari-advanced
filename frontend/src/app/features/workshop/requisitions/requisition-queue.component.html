@@ -1,0 +1,94 @@
+<app-page-header [title]="title()" [breadcrumbs]="[{ label: 'Requisition Lists', link: '/workshop/requisitions' }, { label: isHead() ? 'Head Queue' : 'Manager Queue' }]">
+  <a routerLink="/workshop/requisitions" class="btn btn-light btn-sm"><i class="bi bi-list-ul me-1"></i>All Requisitions</a>
+</app-page-header>
+
+@if (list.loading() && !list.items().length) {
+  <app-loading />
+} @else if (!list.items().length) {
+  <div class="card">
+    <app-empty-state [message]="isHead() ? 'No requisitions awaiting your final approval' : 'No requisitions awaiting your approval'" icon="inbox">
+      <a routerLink="/workshop/requisitions" class="btn btn-sm btn-primary">View All Requisitions</a>
+    </app-empty-state>
+  </div>
+} @else {
+  <div class="alert small py-2" [class]="isHead() ? 'alert alert-warning small py-2' : 'alert alert-info small py-2'">
+    <i class="bi bi-info-circle me-1"></i>
+    <strong>{{ waiting() }} requisition(s) waiting for your {{ isHead() ? 'final ' : '' }}approval</strong>
+  </div>
+
+  @for (req of list.items(); track req.id) {
+    <div class="card mb-3">
+      <div class="card-header bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold">{{ req.requisitionNumber }} - {{ req.jobCardNumber }}</span>
+        <span>
+          <span class="badge text-bg-warning">Pending Your Approval</span>
+          @if (isHead()) {
+            <span class="badge text-bg-info ms-1">Manager Approved</span>
+          }
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-lg-6">
+            <dl class="row mb-0">
+              <dt class="col-sm-5">Submitted By</dt>
+              <dd class="col-sm-7">{{ req.createdByUserName || '—' }}</dd>
+              @if (isHead()) {
+                <dt class="col-sm-5">Manager Approved By</dt>
+                <dd class="col-sm-7">{{ req.managerApprovedByName || '—' }}</dd>
+              }
+              <dt class="col-sm-5">Job Card</dt>
+              <dd class="col-sm-7">
+                @if (req.jobCardId) {
+                  <a [routerLink]="['/workshop/job-cards', req.jobCardId]">{{ req.jobCardTitle }}</a>
+                }
+              </dd>
+              <dt class="col-sm-5">Vehicle</dt>
+              <dd class="col-sm-7">{{ req.vehicleName }}</dd>
+            </dl>
+          </div>
+          <div class="col-lg-6">
+            <dl class="row mb-0">
+              <dt class="col-sm-5">Total Amount</dt>
+              <dd class="col-sm-7 fw-bold" [class.text-danger]="isHead()">{{ req.totalAmount | money }}</dd>
+              <dt class="col-sm-5">Items</dt>
+              <dd class="col-sm-7">{{ req.itemCount }} items</dd>
+              <dt class="col-sm-5">Submitted</dt>
+              <dd class="col-sm-7">{{ req.submittedAt | date: 'MMM d, y HH:mm' }}</dd>
+              @if (isHead()) {
+                <dt class="col-sm-5">Manager Approved</dt>
+                <dd class="col-sm-7">{{ req.managerApprovedAt | date: 'MMM d, y HH:mm' }}</dd>
+              }
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      @if (isHead() && req.managerRemarks) {
+        <div class="border-top bg-light px-3 py-2">
+          <div class="small fw-semibold">Manager Remarks</div>
+          <div class="small" style="white-space: pre-line">{{ req.managerRemarks }}</div>
+        </div>
+      }
+
+      <div class="border-top bg-light px-3 pt-2">
+        <div class="small fw-semibold">Items Summary</div>
+        <app-requisition-items-table
+          [items]="req.items ?? []"
+          [total]="req.totalAmount"
+          variant="summary"
+          [totalLabel]="isHead() ? 'Total Amount to Approve:' : 'Total:'"
+          [highlightTotal]="isHead()"
+        />
+      </div>
+
+      <div class="card-footer bg-light d-flex flex-wrap gap-2">
+        <a [routerLink]="['/workshop/requisitions', req.id]" class="btn btn-sm btn-primary"><i class="bi bi-eye me-1"></i>View Details</a>
+        <button type="button" class="btn btn-sm btn-success" [disabled]="busyId() === req.id" (click)="approve(req)"><i class="bi bi-check-lg me-1"></i>Approve</button>
+        <button type="button" class="btn btn-sm btn-danger" [disabled]="busyId() === req.id" (click)="reject(req)"><i class="bi bi-x-lg me-1"></i>Reject</button>
+      </div>
+    </div>
+  }
+
+  <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+}

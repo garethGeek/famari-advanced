@@ -1,0 +1,70 @@
+<app-page-header title="Suppliers" [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Suppliers' }]">
+  <a routerLink="/inventory/suppliers/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Supplier</a>
+</app-page-header>
+
+<div class="card">
+  <div class="card-header">Suppliers List</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-6">
+        <input type="search" class="form-control" placeholder="Search name, contact, phone, email or tax number" (input)="list.search($any($event.target).value)" aria-label="Search suppliers" />
+      </div>
+      <div class="col-md-3">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">Any status</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No suppliers found." icon="building">
+      <a routerLink="/inventory/suppliers/new" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Supplier</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-striped table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('name')">Supplier Name</th>
+            <th class="sortable" (click)="list.sort('contactPerson')">Contact Person</th>
+            <th class="sortable" (click)="list.sort('phone')">Phone</th>
+            <th class="sortable" (click)="list.sort('email')">Email</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of list.items(); track s.id) {
+            <tr>
+              <td><a [routerLink]="['/inventory/suppliers', s.id]" class="fw-semibold text-decoration-none">{{ s.name }}</a></td>
+              <td>{{ s.contactPerson || 'N/A' }}</td>
+              <td class="text-nowrap">{{ s.phone || 'N/A' }}</td>
+              <td>
+                @if (s.email) {
+                  <a [href]="'mailto:' + s.email">{{ s.email }}</a>
+                } @else {
+                  N/A
+                }
+              </td>
+              <td><app-status-badge [status]="s.status" /></td>
+              <td class="table-actions">
+                <a [routerLink]="['/inventory/suppliers', s.id]" class="btn btn-sm btn-outline-secondary me-1" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="['/inventory/suppliers', s.id, 'edit']" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(s)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

@@ -1,0 +1,150 @@
+<app-page-header
+  [title]="customer() ? 'Customer Details: ' + customer()!.name : 'Customer Details'"
+  [breadcrumbs]="[{ label: 'Customers', link: '/customers' }, { label: customer()?.name ?? 'Customer' }]"
+>
+  @if (customer()) {
+    <button type="button" class="btn btn-warning" (click)="formOpen.set(true)"><i class="bi bi-pencil me-1"></i>Edit Customer</button>
+    <button type="button" class="btn btn-outline-danger" (click)="remove()"><i class="bi bi-trash me-1"></i>Delete</button>
+  }
+  <a routerLink="/customers" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Customers</a>
+</app-page-header>
+
+@if (customer(); as c) {
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <app-stat-card label="Total Trips" icon="truck" color="primary" [value]="stats()?.totalTrips ?? '…'" />
+    </div>
+    <div class="col-6 col-lg-3">
+      <app-stat-card
+        label="Completed Trips"
+        icon="check2-circle"
+        color="success"
+        [value]="stats()?.completed ?? '…'"
+        [note]="stats() ? stats()!.inProgress + ' in progress, ' + stats()!.scheduled + ' scheduled' : ''"
+      />
+    </div>
+    <div class="col-6 col-lg-3">
+      <app-stat-card label="Total Revenue" icon="cash-coin" color="info" [value]="stats() ? (stats()!.totalRevenue | money) : '…'" note="Trip costs, cancelled trips excluded" />
+    </div>
+    <div class="col-6 col-lg-3">
+      <app-stat-card label="Orders" icon="bag" color="warning" [value]="c.ordersCount ?? 0" />
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-info-circle me-2"></i>Customer Information</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">Name</dt>
+            <dd class="col-sm-8">{{ c.name }}</dd>
+
+            <dt class="col-sm-4">Type</dt>
+            <dd class="col-sm-8"><span class="badge text-bg-primary">{{ c.type | humanize }}</span></dd>
+
+            <dt class="col-sm-4">Email</dt>
+            <dd class="col-sm-8">
+              @if (c.email) {
+                <a [href]="'mailto:' + c.email">{{ c.email }}</a>
+              } @else {
+                <span class="text-muted">N/A</span>
+              }
+            </dd>
+
+            <dt class="col-sm-4">Phone</dt>
+            <dd class="col-sm-8">
+              @if (c.phone) {
+                <a [href]="'tel:' + c.phone">{{ c.phone }}</a>
+              } @else {
+                <span class="text-muted">N/A</span>
+              }
+            </dd>
+
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8"><app-status-badge [status]="c.status" /></dd>
+
+            <dt class="col-sm-4">Registered</dt>
+            <dd class="col-sm-8">{{ c.createdAt | date: 'MMM d, y' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-geo-alt me-2"></i>Address &amp; Notes</div>
+        <div class="card-body">
+          <dl class="row mb-0 detail-list">
+            <dt class="col-sm-4">Address</dt>
+            <dd class="col-sm-8" style="white-space: pre-line">{{ c.address || 'N/A' }}</dd>
+
+            <dt class="col-sm-4">City</dt>
+            <dd class="col-sm-8">{{ c.city || 'N/A' }}</dd>
+
+            <dt class="col-sm-4">Postal Code</dt>
+            <dd class="col-sm-8">{{ c.postalCode || 'N/A' }}</dd>
+
+            <dt class="col-sm-4">Country</dt>
+            <dd class="col-sm-8">{{ c.country || 'N/A' }}</dd>
+
+            <dt class="col-sm-4">Notes</dt>
+            <dd class="col-sm-8" style="white-space: pre-line">{{ c.notes || 'No notes available' }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-truck me-2"></i>Recent Trips</div>
+        @if (tripsLoading()) {
+          <app-loading text="Loading trips…" />
+        } @else if (!trips()?.data?.length) {
+          <div class="text-center text-muted py-4">
+            <i class="bi bi-truck fs-2 d-block mb-2"></i>
+            No trips found for this customer
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Trip ID</th>
+                  <th>Origin</th>
+                  <th>Destination</th>
+                  <th>Vehicle</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of trips()!.data; track t.id) {
+                  <tr>
+                    <td><a [routerLink]="['/trips', t.id]" class="text-decoration-none">{{ t.tripNumber }}</a></td>
+                    <td>{{ t.origin }}</td>
+                    <td>{{ t.destination }}</td>
+                    <td>{{ t.vehicleRegistrationNumber || 'N/A' }}</td>
+                    <td><app-status-badge [status]="t.status" /></td>
+                    <td>{{ t.createdAt | date: 'MMM d, y' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (trips()!.totalElements > trips()!.data.length) {
+            <div class="card-footer bg-white text-center small text-muted">
+              Showing {{ trips()!.data.length }} of {{ trips()!.totalElements }} trips
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+
+  <app-customer-form-modal [open]="formOpen()" [customer]="c" (saved)="onSaved($event)" (closed)="formOpen.set(false)" />
+} @else if (loadFailed()) {
+  <div class="alert alert-danger">The customer could not be loaded. <a routerLink="/customers">Back to the customer list</a>.</div>
+} @else {
+  <app-loading text="Loading customer…" />
+}

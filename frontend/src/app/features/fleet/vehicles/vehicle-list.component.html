@@ -1,0 +1,82 @@
+<app-page-header title="Fleet Vehicles" [breadcrumbs]="[{ label: 'Fleet' }, { label: 'Vehicles' }]">
+  <a routerLink="new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Vehicle</a>
+</app-page-header>
+
+<div class="card">
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-5">
+        <input type="search" class="form-control" placeholder="Search registration, chassis, make or model"
+          (input)="list.search($any($event.target).value)" aria-label="Search vehicles" />
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('status', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          @for (s of statuses; track s.value) {
+            <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('type', $any($event.target).value)" aria-label="Filter by type">
+          <option value="">All types</option>
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select class="form-select" (change)="list.setFilter('fuelType', $any($event.target).value)" aria-label="Filter by fuel type">
+          <option value="">All fuel types</option>
+          @for (f of fuelTypes; track f.value) {
+            <option [value]="f.value">{{ f.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No vehicles found. Start by adding your first vehicle to the fleet." icon="truck">
+      <a routerLink="new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Vehicle</a>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('registrationNumber')">Registration #</th>
+            <th class="sortable" (click)="list.sort('make')">Make &amp; Model</th>
+            <th class="sortable" (click)="list.sort('year')">Year</th>
+            <th class="sortable" (click)="list.sort('type')">Type</th>
+            <th class="sortable" (click)="list.sort('status')">Status</th>
+            <th class="sortable text-end" (click)="list.sort('currentMileage')">Mileage</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of list.items(); track v.id) {
+            <tr>
+              <td class="fw-semibold"><a [routerLink]="[v.id]" class="text-decoration-none">{{ v.registrationNumber }}</a></td>
+              <td>{{ v.make }} {{ v.model }}</td>
+              <td>{{ v.year }}</td>
+              <td>{{ v.type | humanize }}</td>
+              <td><app-status-badge [status]="v.status" /></td>
+              <td class="text-end text-nowrap">{{ (v.currentMileage ?? 0) | number: '1.0-0' }} km</td>
+              <td class="table-actions">
+                <a [routerLink]="[v.id]" class="btn btn-sm btn-outline-secondary me-1" title="View"><i class="bi bi-eye"></i></a>
+                <a [routerLink]="[v.id, 'edit']" class="btn btn-sm btn-outline-primary me-1" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(v)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>

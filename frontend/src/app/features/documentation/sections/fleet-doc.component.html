@@ -1,0 +1,67 @@
+<h2>Fleet Management</h2>
+<p class="lead">Keep a complete register of your vehicles and drivers and know at a glance which vehicles are ready for work.</p>
+
+<h3>Vehicles</h3>
+<div class="card mb-3">
+  <div class="card-header">Adding a vehicle</div>
+  <div class="card-body">
+    <ol class="mb-0">
+      <li>Open <a routerLink="/fleet/vehicles">Fleet &amp; Trips → Vehicles</a> and click the add button.</li>
+      <li>Enter the identification: registration number, make, model, year, chassis number and engine number.</li>
+      <li>Choose the <strong>type</strong> (Truck, Van, Car or Trailer) and <strong>fuel type</strong> (Petrol, Diesel, Electric or Hybrid); add capacity, colour and current mileage.</li>
+      <li>Record the purchase price and date, the insurance provider, policy number and expiry, and the registration and fitness expiry dates.</li>
+      <li>Save. The vehicle starts as <em>Available</em>.</li>
+    </ol>
+  </div>
+</div>
+
+<h3>Vehicle Status</h3>
+<div class="alert alert-info">
+  <ul class="mb-0">
+    <li><span class="badge text-bg-success">Available</span> ready for a trip</li>
+    <li><span class="badge text-bg-primary">In use</span> currently on a trip</li>
+    <li><span class="badge text-bg-warning">Maintenance</span> in the workshop</li>
+    <li><span class="badge text-bg-danger">Out of service</span> not usable</li>
+  </ul>
+</div>
+
+<h3>Drivers</h3>
+<div class="card mb-3">
+  <div class="card-header">Adding a driver</div>
+  <div class="card-body">
+    <ol class="mb-0">
+      <li>Open <a routerLink="/fleet/drivers">Fleet &amp; Trips → Drivers</a> and click the add button.</li>
+      <li>Optionally link the driver to an existing employee from HR, or enter the details of an external driver.</li>
+      <li>Enter first and last name, licence number, licence expiry date, phone and email.</li>
+      <li>Save. Drivers can be <em>Active</em>, <em>Inactive</em> or <em>Suspended</em>.</li>
+    </ol>
+  </div>
+</div>
+
+<h3>Related Information</h3>
+<ul>
+  <li><strong>Trips</strong> show how each vehicle and driver is used (see <a routerLink="/documentation/trips">Trip Management</a>).</li>
+  <li><strong>Maintenance history and costs</strong> are kept in the Workshop (see <a routerLink="/documentation/workshop">Workshop &amp; Maintenance</a>).</li>
+  <li><strong>Fuel consumption</strong> comes from fuel records and GPS fuel sensors (see <a routerLink="/documentation/fuel">Fuel Management</a>).</li>
+  <li><strong>Fleet reports</strong> are under <a routerLink="/reports/fleet">Reports → Fleet &amp; Trip Reports</a>.</li>
+</ul>
+
+<h3>Best Practices</h3>
+<div class="row">
+  <div class="col-md-6">
+    <h4>Vehicles</h4>
+    <ul>
+      <li>Keep insurance, registration and fitness dates up to date</li>
+      <li>Plan regular maintenance schedules</li>
+      <li>Update the status as soon as a vehicle goes to or leaves the workshop</li>
+    </ul>
+  </div>
+  <div class="col-md-6">
+    <h4>Drivers</h4>
+    <ul>
+      <li>Check licences before assigning trips</li>
+      <li>Renew expiring licences early</li>
+      <li>Keep phone numbers correct so SMS notifications arrive</li>
+    </ul>
+  </div>
+</div>

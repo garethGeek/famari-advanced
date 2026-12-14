@@ -1,0 +1,66 @@
+<app-page-header title="Tracking Reports" [breadcrumbs]="[{ label: 'GPS Tracking', link: '/tracking' }, { label: 'Reports' }]">
+  <button type="button" class="btn btn-outline-secondary d-print-none" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button>
+</app-page-header>
+
+<div class="card mb-3 d-print-none">
+  <div class="card-header">Report Filters</div>
+  <div class="card-body">
+    <form [formGroup]="filters" (ngSubmit)="generate()" class="row g-2 align-items-end">
+      <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="r-vehicle">Vehicle</label>
+        <select id="r-vehicle" class="form-select" formControlName="vehicleId">
+          <option [ngValue]="null">All vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [ngValue]="v.id">{{ v.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label class="form-label required" for="r-start">Start date</label>
+        <input id="r-start" type="date" class="form-control" formControlName="startDate" />
+      </div>
+      <div class="col-sm-6 col-lg-2">
+        <label class="form-label required" for="r-end">End date</label>
+        <input id="r-end" type="date" class="form-control" formControlName="endDate" />
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label class="form-label" for="r-type">Report type</label>
+        <select id="r-type" class="form-select" formControlName="reportType">
+          @for (t of types; track t.value) {
+            <option [ngValue]="t.value">{{ t.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-lg-2">
+        <button type="submit" class="btn btn-primary w-100" [disabled]="loading() || filters.invalid">
+          @if (loading()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          } @else {
+            <i class="bi bi-bar-chart me-1"></i>
+          }
+          Generate
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+@let report = type() === 'fuel' ? fuel() : summary();
+@if (loading() && !report) {
+  <app-loading text="Generating report…" />
+} @else if (report) {
+  <p class="text-muted small mb-2"><i class="bi bi-calendar-range me-1"></i>{{ report.dateRange }}</p>
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Total Trips" [value]="report.stats.totalTrips" icon="sign-turn-right" color="primary" /></div>
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Total Distance" [value]="(report.stats.totalDistance | number: '1.0-2') + ' km'" icon="signpost-2" color="success" /></div>
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Fuel Consumed" [value]="(report.stats.totalFuel | number: '1.0-2') + ' L'" icon="fuel-pump" color="warning" /></div>
+    <div class="col-sm-6 col-xl-3"><app-stat-card label="Avg Efficiency" [value]="(report.stats.avgEfficiency | number: '1.0-2') + ' km/L'" icon="speedometer2" color="info" /></div>
+  </div>
+  <div [class.opacity-50]="loading()">
+    @if (type() === 'fuel' && fuel(); as f) {
+      <app-fuel-report [report]="f" />
+    } @else if (type() === 'summary' && summary(); as s) {
+      <app-summary-report [report]="s" />
+    }
+  </div>
+}

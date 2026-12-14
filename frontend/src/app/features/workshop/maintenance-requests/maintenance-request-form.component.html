@@ -1,0 +1,76 @@
+<app-page-header
+  title="Create Maintenance Request"
+  [breadcrumbs]="[{ label: 'Workshop', link: '/workshop' }, { label: 'Maintenance Requests', link: '/workshop/requests' }, { label: 'New' }]"
+>
+  <a routerLink="/workshop/requests" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Requests</a>
+</app-page-header>
+
+<form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label required" for="rq-vehicle">Vehicle</label>
+        <select id="rq-vehicle" class="form-select" formControlName="vehicleId">
+          <option [ngValue]="null">Select Vehicle</option>
+          @for (v of vehicles(); track v.id) {
+            <option [ngValue]="v.id">{{ v.name }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.vehicleId" label="Vehicle" [server]="serverErrors()['vehicleId']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label required" for="rq-by">Requested By</label>
+        <input id="rq-by" class="form-control" formControlName="requestedBy" placeholder="Requested By" />
+        <app-field-error [control]="form.controls.requestedBy" label="Requested by" [server]="serverErrors()['requestedBy']" [tick]="tick()" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label required" for="rq-priority">Priority</label>
+        <select id="rq-priority" class="form-select" formControlName="priority" (change)="onPriorityChange()">
+          <option value="">Select Priority</option>
+          @for (p of priorities; track p.value) {
+            <option [value]="p.value">{{ p.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.priority" label="Priority" [server]="serverErrors()['priority']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label required" for="rq-type">Maintenance Type</label>
+        <select id="rq-type" class="form-select" formControlName="maintenanceType">
+          <option value="">Maintenance Type</option>
+          @for (t of types; track t.value) {
+            <option [value]="t.value">{{ t.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.maintenanceType" label="Maintenance type" [server]="serverErrors()['maintenanceType']" [tick]="tick()" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label" for="rq-date">Scheduled Date</label>
+        <input id="rq-date" type="date" class="form-control" formControlName="scheduledDate" />
+        <div class="form-text">Urgent requests are scheduled for today, high priority within 3 days.</div>
+        <app-field-error [control]="form.controls.scheduledDate" label="Scheduled date" [server]="serverErrors()['scheduledDate']" [tick]="tick()" />
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="rq-hours">Estimated Hours</label>
+        <input id="rq-hours" type="number" step="0.5" min="0" max="200" class="form-control" formControlName="estimatedHours" placeholder="Estimated Hours" />
+        <app-field-error [control]="form.controls.estimatedHours" label="Estimated hours" [server]="serverErrors()['estimatedHours']" [tick]="tick()" />
+      </div>
+
+      <div class="col-12">
+        <label class="form-label required" for="rq-description">Description</label>
+        <textarea id="rq-description" rows="3" class="form-control" formControlName="description" placeholder="Description of maintenance work"></textarea>
+        <app-field-error [control]="form.controls.description" label="Description" [server]="serverErrors()['description']" [tick]="tick()" />
+      </div>
+    </div>
+  </div>
+  <div class="card-footer bg-white text-center">
+    <a routerLink="/workshop/requests" class="btn btn-light me-2"><i class="bi bi-x-lg me-1"></i>Cancel</a>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">
+      @if (saving()) {
+        <span class="spinner-border spinner-border-sm me-1"></span>
+      }
+      <i class="bi bi-save me-1"></i>Create Request
+    </button>
+  </div>
+</form>

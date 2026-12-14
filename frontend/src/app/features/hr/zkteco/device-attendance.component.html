@@ -1,0 +1,66 @@
+<app-page-header [title]="'Attendance Data: ' + (device()?.name ?? '')"
+  [breadcrumbs]="[{ label: 'HR' }, { label: 'ZKTeco Devices', link: '/hr/zkteco' }, { label: device()?.name ?? 'Device', link: ['/hr/zkteco', id()] }, { label: 'Attendance' }]">
+  <a [routerLink]="['/hr/zkteco', id()]" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+@if (device(); as d) {
+  <div class="card mb-3">
+    <div class="card-header bg-white fw-semibold"><i class="bi bi-fingerprint me-1"></i>Device Information</div>
+    <div class="card-body">
+      <div class="row g-2 small">
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Name:</span> {{ d.name }}</div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Endpoint:</span> {{ d.ipAddress }}:{{ d.port }}</div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Location:</span> {{ d.location || 'Not specified' }}</div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Status:</span>
+          <span class="badge ms-1" [class]="d.isActive ? 'text-bg-success' : 'text-bg-secondary'">{{ d.isActive ? 'Active' : 'Inactive' }}</span></div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Device ID:</span> {{ d.deviceId }}</div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Serial Number:</span> {{ d.serialNumber }}</div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Last Sync:</span> {{ timeAgo(d.lastSyncAt) }}</div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted">Records:</span> {{ list.page()?.totalElements ?? '…' }}</div>
+      </div>
+    </div>
+  </div>
+}
+
+<div class="card">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">Attendance Records</span>
+    <button type="button" class="btn btn-sm btn-primary" (click)="syncDevice.set(device())" [disabled]="!device()"><i class="bi bi-arrow-repeat me-1"></i>Sync Now</button>
+  </div>
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No attendance data found. Sync the device to retrieve attendance records." icon="calendar-x">
+      <button type="button" class="btn btn-primary btn-sm" (click)="syncDevice.set(device())" [disabled]="!device()"><i class="bi bi-arrow-repeat me-1"></i>Sync Device Now</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Employee</th><th>Date</th><th>Check In</th><th>Check Out</th><th>Total Hours</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (a of list.items(); track a.id) {
+            <tr>
+              <td><a [routerLink]="['/hr/employees', a.employeeId]" class="fw-semibold text-decoration-none">{{ a.employeeName }}</a><br /><small class="text-muted">{{ a.employeeNumber }}</small></td>
+              <td class="text-nowrap">{{ a.attendanceDate | date: 'mediumDate' }}</td>
+              <td>
+                @if (a.checkInTime) { <span class="badge text-bg-primary">{{ timeHm(a.checkInTime) }}</span> }
+                @else { <span class="badge text-bg-danger">Not punched</span> }
+              </td>
+              <td>
+                @if (a.checkOutTime) { <span class="badge text-bg-info">{{ timeHm(a.checkOutTime) }}</span> }
+                @else { <span class="badge text-bg-warning">Not punched</span> }
+              </td>
+              <td class="text-nowrap">{{ minutesToHm(a.totalMinutes) }}</td>
+              <td><span class="badge" [class]="'text-bg-' + statusColors[a.status]">{{ statusLabel(a.status) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div class="card-footer bg-white">
+    <app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" />
+  </div>
+</div>
+
+<app-device-sync-modal [device]="syncDevice()" (closed)="syncDevice.set(null)" (synced)="onSynced()" />

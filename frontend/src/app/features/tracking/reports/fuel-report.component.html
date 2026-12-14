@@ -1,0 +1,131 @@
+@let r = report();
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Daily Fuel Consumption</div>
+      <div class="card-body">
+        @if (r.dailyFuelConsumption.length) {
+          <app-chart type="line" [data]="dailyChart()" [options]="lineOptions" height="300px" />
+        } @else {
+          <app-empty-state icon="graph-up" message="No fuel consumption recorded in this period." />
+        }
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Fuel Alerts</span>
+        @if (r.fuelAlerts.length) {
+          <span class="badge text-bg-danger">{{ r.fuelAlerts.length }}</span>
+        }
+      </div>
+      <div class="list-group list-group-flush overflow-auto" style="max-height: 340px">
+        @for (a of r.fuelAlerts; track a.vehicleId + a.message) {
+          <div class="list-group-item" [class]="'list-group-item list-group-item-' + a.type">
+            <div class="fw-semibold"><i class="bi bi-exclamation-triangle me-1"></i>{{ a.registrationNumber ?? a.vehicle }}</div>
+            <small>{{ a.message }}</small>
+          </div>
+        } @empty {
+          <app-empty-state icon="check-circle" message="No fuel alerts. All tanks are above the low level." />
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Fuel Efficiency by Vehicle</div>
+      <div class="card-body">
+        @if (r.fuelData.length) {
+          <app-chart type="bar" [data]="efficiencyChart()" [options]="barOptions" height="300px" />
+        } @else {
+          <app-empty-state icon="bar-chart" message="No fuel sensors installed." />
+        }
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Fuel Type Distribution</div>
+      <div class="card-body">
+        @if (r.fuelTypeDistribution.length) {
+          <app-chart type="doughnut" [data]="fuelTypeChart()" [options]="doughnutOptions" height="300px" />
+        } @else {
+          <app-empty-state icon="pie-chart" message="No fuel consumption in this period." />
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Fuel Details by Sensor</span>
+    <small class="text-muted fw-normal">Estimated cost: {{ totalCost() | money: r.currency }}</small>
+  </div>
+  @if (r.fuelData.length) {
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th>Sensor</th>
+            <th>Fuel Type</th>
+            <th>Current Level</th>
+            <th class="text-end">Consumed</th>
+            <th class="text-end">Distance</th>
+            <th class="text-end">Efficiency</th>
+            <th class="text-end">Cost Estimate</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of r.fuelData; track f.fuelSensorId) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ f.registrationNumber }}</div>
+                <small class="text-muted">{{ f.vehicleName }}</small>
+              </td>
+              <td class="small">{{ f.sensorId }}<div class="text-muted">{{ f.tankCapacity | number: '1.0-0' }} L tank</div></td>
+              <td>{{ f.fuelType ? (f.fuelType | humanize) : '-' }}</td>
+              <td style="min-width: 150px">
+                @if (f.currentPercent !== null) {
+                  <div class="progress" style="height: 8px">
+                    <div class="progress-bar" [class]="'progress-bar bg-' + fuelLevelColor(f.currentPercent)" [style.width.%]="percentWidth(f.currentPercent)"></div>
+                  </div>
+                  <small>{{ f.currentLiters ?? 0 | number: '1.0-1' }} L ({{ f.currentPercent | number: '1.0-0' }}%)</small>
+                  @if (f.lastReading) {
+                    <div class="small text-muted">{{ f.lastReading | date: 'MMM d, HH:mm' }}</div>
+                  }
+                } @else {
+                  <span class="text-muted small">No reading</span>
+                }
+              </td>
+              <td class="text-end">{{ f.fuelConsumed | number: '1.0-2' }} L</td>
+              <td class="text-end">{{ f.distance | number: '1.0-2' }} km</td>
+              <td class="text-end"><span [class]="efficiencyClass(f.efficiency)">{{ f.efficiency | number: '1.0-2' }} km/L</span></td>
+              <td class="text-end">{{ f.costEstimate | money: r.currency }}</td>
+              <td><span class="badge" [class]="'badge text-bg-' + levelBadge(f.levelStatus)">{{ f.levelStatus | humanize }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-empty-state icon="fuel-pump" message="No fuel sensors found. Install fuel sensors to see fuel levels." />
+  }
+</div>
+
+<div class="card">
+  <div class="card-header">Monthly Fuel Costs</div>
+  <div class="card-body">
+    @if (r.monthlyCosts.length) {
+      <app-chart type="line" [data]="monthlyChart()" [options]="dualAxisOptions" height="300px" />
+    } @else {
+      <app-empty-state icon="graph-up" message="No fuel costs in this period." />
+    }
+  </div>
+</div>

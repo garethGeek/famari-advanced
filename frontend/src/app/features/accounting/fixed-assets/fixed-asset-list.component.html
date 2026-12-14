@@ -1,0 +1,71 @@
+<app-page-header title="Fixed Assets Management" [breadcrumbs]="[{ label: 'Accounting', link: '/accounting' }, { label: 'Fixed Assets' }]" />
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Cost" [value]="summary()?.totalCost | money" icon="cash-stack" color="primary" /></div>
+  <div class="col"><app-stat-card label="Accumulated Depreciation" [value]="summary()?.totalDepreciation | money" icon="graph-down-arrow" color="warning" /></div>
+  <div class="col"><app-stat-card label="Net Book Value" [value]="summary()?.netBookValue | money" icon="calculator" color="success" /></div>
+  <div class="col"><app-stat-card label="Total Assets" [value]="summary()?.totalAssets ?? 0" icon="box-seam" color="info" /></div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Fixed Assets List</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search code, name, serial or location" (input)="list.search($any($event.target).value)" aria-label="Search assets" />
+      </div>
+      <div class="col-6 col-md-3">
+        <select class="form-select" (change)="list.setFilter('isActive', $any($event.target).value)" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No fixed assets found." icon="box-seam" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('assetCode')">Asset Code</th>
+            <th class="sortable" (click)="list.sort('assetName')">Asset Name</th>
+            <th class="sortable" (click)="list.sort('category')">Category</th>
+            <th class="sortable text-end" (click)="list.sort('purchaseCost')">Purchase Cost</th>
+            <th class="sortable" (click)="list.sort('purchaseDate')">Purchase Date</th>
+            <th class="sortable text-end" (click)="list.sort('accumulatedDepreciation')">Accumulated Depreciation</th>
+            <th class="sortable text-end" (click)="list.sort('currentValue')">Current Value</th>
+            <th>Status</th>
+            <th class="table-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of list.items(); track a.id) {
+            <tr>
+              <td class="fw-semibold">{{ a.assetCode }}</td>
+              <td>
+                {{ a.assetName }}
+                @if (a.description) { <div class="small text-body-secondary">{{ a.description }}</div> }
+              </td>
+              <td><span class="badge text-bg-light border">{{ a.category }}</span></td>
+              <td class="text-end text-nowrap">{{ a.purchaseCost | money }}</td>
+              <td class="text-nowrap">{{ a.purchaseDate | date: 'mediumDate' }}</td>
+              <td class="text-end text-nowrap">{{ a.accumulatedDepreciation | money }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ a.currentValue | money }}</td>
+              <td><app-status-badge [status]="a.status" [color]="statusColor(a.status)" /></td>
+              <td class="table-actions">
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(a)" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" /></div>
+  }
+</div>

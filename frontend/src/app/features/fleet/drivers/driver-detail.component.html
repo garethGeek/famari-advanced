@@ -1,0 +1,110 @@
+@if (loading()) {
+  <app-loading text="Loading driver…" />
+} @else if (driver(); as d) {
+  <app-page-header title="Driver Details" [subtitle]="d.fullName"
+    [breadcrumbs]="[{ label: 'Fleet' }, { label: 'Drivers', link: '/fleet/drivers' }, { label: d.fullName }]">
+    <a routerLink="/fleet/drivers" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back to Drivers</a>
+    <a [routerLink]="['/fleet/drivers', d.id, 'edit']" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Edit Driver</a>
+  </app-page-header>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-person-vcard me-1"></i>{{ d.fullName }}</span>
+          <span class="badge" [class]="d.driverType === 'EMPLOYEE' ? 'badge text-bg-info' : 'badge text-bg-light border'">
+            {{ d.driverType === 'EMPLOYEE' ? 'Staff Driver' : 'External Driver' }}
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <dl class="row detail-list mb-0">
+                <dt class="col-5">Name</dt><dd class="col-7">{{ d.fullName }}</dd>
+                <dt class="col-5">License Number</dt><dd class="col-7">{{ d.licenseNumber }}</dd>
+                <dt class="col-5">License Expiry</dt>
+                <dd class="col-7">
+                  {{ d.licenseExpiry | date: 'mediumDate' }}
+                  @switch (d.licenseStatus) {
+                    @case ('EXPIRED') { <span class="badge text-bg-danger ms-1">Expired</span> }
+                    @case ('EXPIRING_SOON') { <span class="badge text-bg-warning ms-1">Expires Soon</span> }
+                    @case ('VALID') { <span class="badge text-bg-success ms-1">Valid</span> }
+                  }
+                </dd>
+                <dt class="col-5">Status</dt><dd class="col-7"><app-status-badge [status]="d.status" /></dd>
+              </dl>
+            </div>
+            <div class="col-md-6">
+              <dl class="row detail-list mb-0">
+                <dt class="col-5">Phone</dt><dd class="col-7">{{ d.phone ?? 'N/A' }}</dd>
+                <dt class="col-5">Email</dt><dd class="col-7 text-break">{{ d.email ?? 'N/A' }}</dd>
+                <dt class="col-5">Created</dt><dd class="col-7">{{ d.createdAt | date: 'MMM d, y, h:mm a' }}</dd>
+                <dt class="col-5">Last Updated</dt><dd class="col-7">{{ d.updatedAt ? (d.updatedAt | date: 'MMM d, y, h:mm a') : 'N/A' }}</dd>
+              </dl>
+            </div>
+          </div>
+
+          @if (d.driverType === 'EMPLOYEE') {
+            <hr />
+            <h3 class="h6 text-uppercase text-muted mb-3">Employee Details</h3>
+            <dl class="row detail-list mb-0">
+              <dt class="col-sm-3">Employee #</dt><dd class="col-sm-3">{{ d.employeeNumber ?? 'N/A' }}</dd>
+              <dt class="col-sm-3">Department</dt><dd class="col-sm-3">{{ d.department ?? 'N/A' }}</dd>
+              <dt class="col-sm-3">Position</dt><dd class="col-sm-3">{{ d.position ?? 'N/A' }}</dd>
+              <dt class="col-sm-3">Hire Date</dt><dd class="col-sm-3">{{ d.hireDate ? (d.hireDate | date: 'mediumDate') : 'N/A' }}</dd>
+            </dl>
+          }
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-signpost-split me-1"></i>Trip History</span>
+          <span class="badge text-bg-light border">{{ d.totalTrips ?? 0 }} trip(s)</span>
+        </div>
+        @if (d.recentTrips?.length) {
+          <ul class="list-group list-group-flush">
+            @for (t of d.recentTrips; track t.id) {
+              <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold">Trip #{{ t.id }}</div>
+                  <div class="small text-muted">{{ t.origin }} <i class="bi bi-arrow-right"></i> {{ t.destination }}</div>
+                  @if (t.departureTime) {
+                    <div class="small text-muted">Departure {{ t.departureTime | date: 'MMM d, y, h:mm a' }}</div>
+                  }
+                </div>
+                <div class="text-end">
+                  <app-status-badge [status]="t.status" />
+                  @if (t.createdAt) {
+                    <div class="small text-muted mt-1">{{ t.createdAt | date: 'mediumDate' }}</div>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+          @if (moreTrips(d) > 0) {
+            <div class="card-footer bg-white text-center small text-muted">… and {{ moreTrips(d) }} more trips</div>
+          }
+        } @else {
+          <app-empty-state message="No trips recorded yet" icon="signpost-split" />
+        }
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-lightning me-1"></i>Quick Actions</div>
+        <div class="card-body d-grid gap-2">
+          <a [routerLink]="['/fleet/drivers', d.id, 'edit']" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+          <button type="button" class="btn btn-outline-danger" (click)="remove(d)"><i class="bi bi-trash me-1"></i>Delete</button>
+        </div>
+        <div class="card-footer bg-white small text-muted">
+          {{ d.driverType | humanize }} driver
+          @if (d.daysToLicenseExpiry !== null && d.daysToLicenseExpiry > 0) {
+            · licence valid for {{ d.daysToLicenseExpiry }} more day(s)
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}

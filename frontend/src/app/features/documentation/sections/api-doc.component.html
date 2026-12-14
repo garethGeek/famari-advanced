@@ -1,0 +1,83 @@
+<h2>API Documentation</h2>
+<p class="lead">The FAMARI web application talks to a REST API. The same API can be used by other systems, scripts and integrations.</p>
+
+<h3>Basics</h3>
+<ul>
+  <li><strong>Base path:</strong> <code>/api/v1</code> on the server (for example <code>https://your-server/api/v1/fleet/vehicles</code>)</li>
+  <li><strong>Format:</strong> JSON requests and responses; dates as <code>YYYY-MM-DD</code>, date-times as ISO 8601</li>
+  <li><strong>Interactive reference:</strong> every endpoint, parameter and model is listed in Swagger UI at <code>/swagger-ui.html</code> (when enabled on the server)</li>
+</ul>
+
+<h3>Authentication</h3>
+<div class="card mb-3">
+  <div class="card-header">Bearer tokens (JWT)</div>
+  <div class="card-body">
+    <ol class="mb-0">
+      <li>Send <code>POST /api/v1/auth/login</code> with the user's <code>email</code> and <code>password</code>.</li>
+      <li>The response contains an <code>accessToken</code>, a <code>refreshToken</code>, <code>expiresIn</code> and the user with roles and permissions.</li>
+      <li>Send the access token in every request: <code>Authorization: Bearer &lt;accessToken&gt;</code>.</li>
+      <li>The access token is valid for 8 hours. Get a new one with <code>POST /api/v1/auth/refresh</code> and the <code>refreshToken</code> (valid 7 days).</li>
+      <li><code>GET /api/v1/auth/me</code> returns the signed-in user; <code>POST /api/v1/auth/logout</code> ends the session.</li>
+    </ol>
+  </div>
+</div>
+<p>Each endpoint requires a permission (for example <code>inventory.view</code> to read items, <code>inventory.adjust</code> to record stock movements). A request without the permission is refused.</p>
+
+<h3>Response Format</h3>
+<p>Every response has the same envelope:</p>
+<pre class="bg-light border rounded p-3 small"><code>&#123;
+  "status": true,
+  "code": 6000,
+  "description": "Item created successfully.",
+  "data": &#123; ... &#125;
+&#125;</code></pre>
+<p>List endpoints are paged with <code>page</code> (starting at 0), <code>size</code> (default 20, at most 500), <code>sortBy</code> and <code>direction</code> (<code>asc</code>/<code>desc</code>), and add <code>pageNumber</code>, <code>pageSize</code>, <code>totalElements</code>, <code>totalPages</code>, <code>hasNext</code> and <code>hasPrevious</code>. Dropdown lists use <code>/lookup</code> endpoints that return <code>id</code>, <code>name</code> and <code>code</code>.</p>
+
+<h3>Result Codes</h3>
+<div class="table-responsive">
+  <table class="table table-striped table-sm">
+    <thead>
+      <tr><th>Code</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>6000</td><td>Success</td></tr>
+      <tr><td>6001 / 6002</td><td>Invalid request / validation error (field errors are listed in <code>data</code>)</td></tr>
+      <tr><td>6003</td><td>Not signed in or token expired</td></tr>
+      <tr><td>6004</td><td>Record not found</td></tr>
+      <tr><td>6006</td><td>Duplicate (for example an item code that already exists)</td></tr>
+      <tr><td>6007</td><td>Record is in use and cannot be deleted</td></tr>
+      <tr><td>6009</td><td>Missing permission</td></tr>
+      <tr><td>6010 / 6011</td><td>Action not allowed in the current state / insufficient stock</td></tr>
+      <tr><td>6012</td><td>External service failed (SMS gateway, ZKTeco or GPS device)</td></tr>
+      <tr><td>6013 – 6015</td><td>Account disabled or locked / invalid token / email not verified</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>Main Endpoint Groups</h3>
+<div class="row">
+  <div class="col-md-6">
+    <ul>
+      <li><code>/auth</code> sign-in, tokens, password reset, email verification</li>
+      <li><code>/fleet/vehicles</code>, <code>/fleet/drivers</code></li>
+      <li><code>/trips</code></li>
+      <li><code>/workshop/...</code> requests, job cards, requisitions, spare parts, purchase orders</li>
+      <li><code>/fuel/...</code> records and stations</li>
+      <li><code>/inventory/items</code>, <code>/inventory/suppliers</code>, <code>/inventory/movements</code></li>
+    </ul>
+  </div>
+  <div class="col-md-6">
+    <ul>
+      <li><code>/hr/...</code> employees, attendance, payroll, ZKTeco devices</li>
+      <li><code>/customers</code> and customer orders</li>
+      <li><code>/finance/...</code> and <code>/accounting/...</code></li>
+      <li><code>/tracking/...</code> GPS devices, positions, fuel sensors</li>
+      <li><code>/settings/sms</code> SMS configuration, test and balance</li>
+      <li><code>/admin/...</code> users, roles and audit logs</li>
+    </ul>
+  </div>
+</div>
+<p class="small text-muted">Swagger UI shows the exact paths and parameters of each group.</p>
+
+<h3>GPS Devices</h3>
+<p>GPS tracking devices send positions to <code>POST /api/v1/tracking/gps-data</code>. This is the only endpoint that works without a user token; the device is identified by its registered device details.</p>

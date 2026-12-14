@@ -1,0 +1,69 @@
+<app-page-header
+  [title]="editing() ? 'Edit Supplier' : 'Add New Supplier'"
+  [breadcrumbs]="[{ label: 'Inventory' }, { label: 'Suppliers', link: '/inventory/suppliers' }, { label: editing() ? 'Edit' : 'Create' }]"
+/>
+
+@if (loading()) {
+  <app-loading />
+} @else {
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card">
+        <div class="card-header">Supplier Information</div>
+        <div class="card-body">
+          <form [formGroup]="form" id="supplierForm" (ngSubmit)="save()" novalidate>
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label required" for="s-name">Supplier Name</label>
+                <input id="s-name" class="form-control" formControlName="name" />
+                <app-field-error [control]="form.controls.name" label="Supplier name" [server]="serverErrors()['name']" [tick]="tick()" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label required" for="s-status">Status</label>
+                <select id="s-status" class="form-select" formControlName="status">
+                  @for (s of statuses; track s.value) {
+                    <option [ngValue]="s.value">{{ s.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="s-contact">Contact Person</label>
+                <input id="s-contact" class="form-control" formControlName="contactPerson" />
+                <app-field-error [control]="form.controls.contactPerson" label="Contact person" [server]="serverErrors()['contactPerson']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="s-phone">Phone</label>
+                <input id="s-phone" type="tel" class="form-control" formControlName="phone" placeholder="e.g. 0712345678" />
+                <app-field-error [control]="form.controls.phone" label="Phone" [server]="serverErrors()['phone']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="s-email">Email</label>
+                <input id="s-email" type="email" class="form-control" formControlName="email" />
+                <app-field-error [control]="form.controls.email" label="Email" [server]="serverErrors()['email']" [tick]="tick()" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="s-tax">Tax Number (TIN)</label>
+                <input id="s-tax" class="form-control" formControlName="taxNumber" />
+                <app-field-error [control]="form.controls.taxNumber" label="Tax number" [server]="serverErrors()['taxNumber']" [tick]="tick()" />
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="s-address">Address</label>
+                <textarea id="s-address" class="form-control" rows="3" formControlName="address"></textarea>
+                <app-field-error [control]="form.controls.address" label="Address" [server]="serverErrors()['address']" [tick]="tick()" />
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="card-footer bg-white d-flex gap-2">
+          <button type="submit" form="supplierForm" class="btn btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1"></span>
+            }
+            {{ editing() ? 'Update Supplier' : 'Save Supplier' }}
+          </button>
+          <a [routerLink]="supplier() ? ['/inventory/suppliers', supplier()!.id] : ['/inventory/suppliers']" class="btn btn-light">Cancel</a>
+        </div>
+      </div>
+    </div>
+  </div>
+}

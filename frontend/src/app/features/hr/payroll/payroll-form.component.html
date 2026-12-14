@@ -1,0 +1,179 @@
+<app-page-header title="Create Payroll" [breadcrumbs]="[{ label: 'HR' }, { label: 'Payroll', link: '/hr/payroll' }, { label: 'Create' }]">
+  <a routerLink="/hr/payroll" class="btn btn-light border"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</app-page-header>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <form [formGroup]="form" novalidate>
+      <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold"><i class="bi bi-info-circle me-1"></i>Payroll Information</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label required" for="pr-start">Pay Period Start</label>
+              <input id="pr-start" type="date" class="form-control" formControlName="payPeriodStart" />
+              <app-field-error [control]="form.controls.payPeriodStart" label="Pay period start" [server]="serverErrors()['payPeriodStart']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label required" for="pr-end">Pay Period End</label>
+              <input id="pr-end" type="date" class="form-control" formControlName="payPeriodEnd" />
+              <app-field-error [control]="form.controls.payPeriodEnd" label="Pay period end" [server]="serverErrors()['payPeriodEnd']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label required" for="pr-paydate">Pay Date</label>
+              <input id="pr-paydate" type="date" class="form-control" formControlName="payDate" />
+              <app-field-error [control]="form.controls.payDate" label="Pay date" [server]="serverErrors()['payDate']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label required" for="pr-type">Payroll Type</label>
+              <select id="pr-type" class="form-select" formControlName="payrollType">
+                <option [ngValue]="null">Select Payroll Type</option>
+                @for (t of types; track t.value) { <option [ngValue]="t.value">{{ t.label }}</option> }
+              </select>
+              <app-field-error [control]="form.controls.payrollType" label="Payroll type" [server]="serverErrors()['payrollType']" [tick]="tick()" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="pr-dept">Filter by Department</label>
+              <select id="pr-dept" class="form-select" [value]="department()" (change)="setDepartment($any($event.target).value)">
+                <option value="">All Departments</option>
+                @for (d of departments(); track d.value) { <option [value]="d.value">{{ d.label }}</option> }
+              </select>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+              <div class="form-check form-switch mb-2">
+                <input id="pr-all" type="checkbox" class="form-check-input" [checked]="includeAll()" (change)="setIncludeAll($any($event.target).checked)" />
+                <label class="form-check-label" for="pr-all">Include all active employees</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="card mb-3">
+      <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+        <span><i class="bi bi-people me-1"></i>Employee Selection</span>
+        <small class="text-muted">{{ payingCount() }} of {{ visible().length }} employee(s) will be paid</small>
+      </div>
+      @if (loadingEmployees()) {
+        <app-loading />
+      } @else if (!visible().length) {
+        <div class="card-body text-center text-muted">No active employees{{ department() ? ' in this department' : '' }}.</div>
+      } @else {
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th style="width: 50px">
+                  <input type="checkbox" class="form-check-input" aria-label="Select all"
+                    [checked]="includeAll() || allSelected()" [disabled]="includeAll()" (change)="toggleAll($any($event.target).checked)" />
+                </th>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Department</th>
+                <th>Position</th>
+                <th class="text-end">Base Salary</th>
+                <th class="table-actions">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of visible(); track e.id) {
+                <tr>
+                  <td>
+                    <input type="checkbox" class="form-check-input" [attr.aria-label]="'Pay ' + e.fullName"
+                      [checked]="includeAll() || selected().has(e.id)" [disabled]="includeAll()" (change)="toggle(e.id, $any($event.target).checked)" />
+                  </td>
+                  <td class="text-nowrap">{{ e.employeeNumber }}</td>
+                  <td class="fw-semibold">{{ e.fullName }}</td>
+                  <td>{{ departmentLabel(e.department) }}</td>
+                  <td>{{ e.position }}</td>
+                  <td class="text-end text-nowrap">{{ e.basicSalary | money }}</td>
+                  <td class="table-actions text-nowrap">
+                    <button type="button" class="btn btn-sm" [class]="hasDetails(e.id) ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-primary'"
+                      (click)="editDetails(e)" title="Edit payroll details">
+                      <i class="bi bi-pencil-square me-1"></i>{{ hasDetails(e.id) ? 'Edited' : 'Details' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-body">
+        <label class="form-label" for="pr-notes">Payroll Notes</label>
+        <textarea id="pr-notes" rows="3" class="form-control" [formControl]="form.controls.notes" placeholder="Any additional notes for this payroll run..."></textarea>
+        <app-field-error [control]="form.controls.notes" label="Notes" [server]="serverErrors()['notes']" [tick]="tick()" />
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card mb-3 position-sticky" style="top: 1rem">
+      <div class="card-header bg-white fw-semibold"><i class="bi bi-calculator me-1"></i>Payroll Summary</div>
+      <div class="card-body">
+        @if (preview(); as p) {
+          <div class="row row-cols-2 g-2 text-center mb-3">
+            <div class="col"><div class="border rounded p-2"><div class="h5 text-primary mb-0">{{ p.employeeCount }}</div><small class="text-muted">Employees</small></div></div>
+            <div class="col"><div class="border rounded p-2"><div class="h6 text-success mb-0">{{ p.totalGross | money }}</div><small class="text-muted">Gross Pay</small></div></div>
+            <div class="col"><div class="border rounded p-2"><div class="h6 text-warning mb-0">{{ p.totalDeductions | money }}</div><small class="text-muted">Deductions</small></div></div>
+            <div class="col"><div class="border rounded p-2"><div class="h6 text-info mb-0">{{ p.totalNet | money }}</div><small class="text-muted">Net Pay</small></div></div>
+          </div>
+          <div class="table-responsive" style="max-height: 320px">
+            <table class="table table-sm small mb-0">
+              <thead><tr><th>Employee</th><th class="text-end">Gross</th><th class="text-end">Net</th></tr></thead>
+              <tbody>
+                @for (l of p.entries; track l.employeeId) {
+                  <tr>
+                    <td>{{ l.employeeName }}@if (l.overtimeHours > 0) { <br /><small class="text-muted">{{ l.overtimeHours }} h overtime</small> }</td>
+                    <td class="text-end text-nowrap">{{ l.grossPay | money: '' }}</td>
+                    <td class="text-end text-nowrap fw-semibold">{{ l.netPay | money: '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-muted small mb-0">
+            {{ payingCount() }} employee(s) selected. Use <strong>Preview Payroll</strong> to calculate gross pay,
+            deductions and net pay before creating the run.
+          </p>
+        }
+      </div>
+      <div class="card-footer bg-white d-flex flex-wrap gap-2 justify-content-end">
+        <button type="button" class="btn btn-outline-primary" (click)="runPreview()" [disabled]="previewing() || saving()">
+          @if (previewing()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+          <i class="bi bi-eye me-1"></i>Preview Payroll
+        </button>
+        <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving() || previewing()">
+          @if (saving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+          <i class="bi bi-check-lg me-1"></i>Create Payroll
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-modal [open]="!!editing()" [title]="'Employee Payroll Details' + (editing() ? ' – ' + editing()!.fullName : '')" size="lg" (closed)="editing.set(null)">
+  <p class="small text-muted">Leave a field empty to use its default. Basic salary: <strong>{{ editing()?.basicSalary | money }}</strong>,
+    hourly rate: <strong>{{ editing()?.hourlyRate !== null && editing()?.hourlyRate !== undefined ? (editing()?.hourlyRate | money) : 'not set (overtime unpaid)' }}</strong>.</p>
+  <form [formGroup]="lineForm" (ngSubmit)="saveDetails()" novalidate>
+    <div class="row g-3">
+      @for (f of lineFields; track f.key) {
+        <div class="col-md-4">
+          <label class="form-label" [for]="'line-' + f.key">{{ f.label }}</label>
+          <input [id]="'line-' + f.key" type="number" step="0.01" min="0" class="form-control" [formControlName]="f.key"
+            [placeholder]="f.key === 'basicPay' || f.key === 'overtimeHours' ? 'Default' : '0.00'" />
+          @if (f.hint) { <div class="form-text">{{ f.hint }}</div> }
+        </div>
+      }
+    </div>
+  </form>
+  <ng-container footer>
+    <button type="button" class="btn btn-light border" (click)="editing.set(null)">Close</button>
+    <button type="button" class="btn btn-primary" (click)="saveDetails()"><i class="bi bi-check-lg me-1"></i>Save Details</button>
+  </ng-container>
+</app-modal>

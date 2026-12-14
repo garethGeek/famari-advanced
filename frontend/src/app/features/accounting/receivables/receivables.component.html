@@ -1,0 +1,71 @@
+<app-page-header title="Accounts Receivable" [breadcrumbs]="[{ label: 'Accounting', link: '/accounting' }, { label: 'Accounts Receivable' }]" />
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-3">
+  <div class="col"><app-stat-card label="Total Outstanding" [value]="summary()?.totalOutstanding | money" icon="cash-stack" color="primary" [note]="(summary()?.invoiceCount ?? 0) + ' open invoice(s)'" /></div>
+  <div class="col"><app-stat-card label="Current (0-30 days)" [value]="summary()?.currentAmount | money" icon="check-circle" color="success" /></div>
+  <div class="col"><app-stat-card label="31-60 Days" [value]="summary()?.days31To60 | money" icon="exclamation-circle" color="warning" /></div>
+  <div class="col"><app-stat-card label="Over 60 Days" [value]="summary()?.over60 | money" icon="exclamation-triangle" color="danger" /></div>
+</div>
+
+<div class="card">
+  <div class="card-header fw-semibold">Outstanding Customer Invoices</div>
+  <div class="card-body border-bottom">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="search" class="form-control" placeholder="Search invoice # or customer" (input)="list.search($any($event.target).value)" aria-label="Search invoices" />
+      </div>
+      <div class="col-md-4">
+        <select class="form-select" (change)="list.setFilter('customerId', $any($event.target).value)" aria-label="Filter by customer">
+          <option value="">All customers</option>
+          @for (c of customers(); track c.id) { <option [value]="c.id">{{ c.name }}</option> }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @if (list.loading() && !list.items().length) {
+    <app-loading />
+  } @else if (!list.items().length) {
+    <app-empty-state message="No outstanding invoices found." icon="receipt" />
+  } @else {
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th class="sortable" (click)="list.sort('invoiceNumber')">Invoice #</th>
+            <th>Customer</th>
+            <th class="sortable" (click)="list.sort('invoiceDate')">Issue Date</th>
+            <th class="sortable" (click)="list.sort('dueDate')">Due Date</th>
+            <th>Days Overdue</th>
+            <th class="sortable text-end" (click)="list.sort('totalAmount')">Invoice Amount</th>
+            <th class="text-end">Amount Paid</th>
+            <th class="sortable text-end" (click)="list.sort('amountDue')">Outstanding</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of list.items(); track i.id) {
+            <tr [class]="rowClass(i)">
+              <td class="fw-semibold text-nowrap">{{ i.invoiceNumber }}</td>
+              <td>{{ i.customerName ?? '-' }}</td>
+              <td class="text-nowrap">{{ i.invoiceDate | date: 'mediumDate' }}</td>
+              <td class="text-nowrap">{{ i.dueDate | date: 'mediumDate' }}</td>
+              <td>
+                @if (i.daysOverdue > 0) {
+                  <span class="badge text-bg-danger">{{ i.daysOverdue }} days</span>
+                } @else {
+                  <span class="badge text-bg-success">Current</span>
+                }
+              </td>
+              <td class="text-end text-nowrap">{{ i.totalAmount | money: i.currency }}</td>
+              <td class="text-end text-nowrap">{{ i.amountPaid | money: i.currency }}</td>
+              <td class="text-end text-nowrap fw-semibold">{{ i.amountDue | money: i.currency }}</td>
+              <td><app-status-badge [status]="i.status" [color]="statusColor(i.status)" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><app-pagination [page]="list.page()" (pageChange)="list.goTo($event)" /></div>
+  }
+</div>
